@@ -1,15 +1,16 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    CLI for Brave Debloat & Free Brave Origin Hardening (Windows).
+    CLI for BraveClean Enterprise (Brave Debloat & Free Brave Origin).
 .DESCRIPTION
-    Dot-sources BravePolicyCore.ps1 and manages Brave Browser enterprise policies
-    in HKLM:\SOFTWARE\Policies\BraveSoftware\Brave using config/policies.json.
+    Manages Brave Browser enterprise policies in HKLM:\SOFTWARE\Policies\BraveSoftware\Brave
+    using config/policies.json. Supports simple preset names (Origin, Clean, Strict) and
+    legacy aliases (OriginCore, Sovereign, Citadel). Runs in safe dry-run mode unless -Apply is given.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('OriginCore', 'Sovereign', 'Citadel')]
-    [string]$Preset = 'Sovereign',
+    [ValidateSet('Origin', 'Clean', 'Strict', 'OriginCore', 'Sovereign', 'Citadel')]
+    [string]$Preset = 'Clean',
 
     [switch]$Apply,
     [switch]$Status,
@@ -68,12 +69,13 @@ function Export-StaticPolicyArtifacts {
     $macOut = Join-Path $RepoRoot 'policies\macos'
     foreach ($d in @($winOut, $linOut, $macOut)) {
         if (-not (Test-Path -LiteralPath $d)) { New-Item -Path $d -ItemType Directory -Force | Out-Null }
+        Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Remove-Item -Force
     }
 
-    $presetSlugs = @{
-        'OriginCore' = 'brave-origin-core'
-        'Sovereign'  = 'brave-sovereign'
-        'Citadel'    = 'brave-citadel'
+    $presetSlugs = [ordered]@{
+        'Origin' = 'brave-origin'
+        'Clean'  = 'brave-clean'
+        'Strict' = 'brave-strict'
     }
     $regBase = 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\BraveSoftware\Brave'
 
@@ -122,12 +124,12 @@ function Export-StaticPolicyArtifacts {
         'BraveSpeedreaderEnabled', 'BraveWaybackMachineEnabled', 'TorDisabled',
         'EmailAliasesEnabled'
     )
-    $addonMap = Resolve-PresetPolicyMap -Manifest $Manifest -PresetName 'Sovereign' -TargetPlatform 'Linux' -ExcludePolicies $originCompiledOut
-    Write-LinuxPolicyJson -PolicyMap $addonMap -Path (Join-Path $linOut 'brave-origin-addon-sovereign.json')
+    $addonMap = Resolve-PresetPolicyMap -Manifest $Manifest -PresetName 'Clean' -TargetPlatform 'Linux' -ExcludePolicies $originCompiledOut
+    Write-LinuxPolicyJson -PolicyMap $addonMap -Path (Join-Path $linOut 'brave-origin-addon-clean.json')
 
     $undoLines = New-Object System.Collections.Generic.List[string]
     [void]$undoLines.Add('Windows Registry Editor Version 5.00')
-    [void]$undoLines.Add('; Removes all policies managed by brave-debloat-free-origin')
+    [void]$undoLines.Add('; Removes all policies managed by BraveClean Enterprise')
     [void]$undoLines.Add('')
     [void]$undoLines.Add("[$regBase]")
     foreach ($pName in $Manifest.policies.PSObject.Properties.Name) {
@@ -139,7 +141,7 @@ function Export-StaticPolicyArtifacts {
     [void]$undoLines.Add('"DnsOverHttpsTemplates"=-')
     $undoLines | Set-Content -LiteralPath (Join-Path $winOut 'brave-undo.reg') -Encoding Unicode
 
-    $macMap = Resolve-PresetPolicyMap -Manifest $Manifest -PresetName 'Sovereign' -TargetPlatform 'macOS'
+    $macMap = Resolve-PresetPolicyMap -Manifest $Manifest -PresetName 'Clean' -TargetPlatform 'macOS'
     $macLines = New-Object System.Collections.Generic.List[string]
     [void]$macLines.Add('<?xml version="1.0" encoding="UTF-8"?>')
     [void]$macLines.Add('<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">')
@@ -161,7 +163,7 @@ function Export-StaticPolicyArtifacts {
     }
     [void]$macLines.Add('</dict>')
     [void]$macLines.Add('</plist>')
-    Write-Utf8NoBom -Path (Join-Path $macOut 'com.brave.Browser.sovereign.plist') -Content ($macLines -join "`n")
+    Write-Utf8NoBom -Path (Join-Path $macOut 'com.brave.Browser.clean.plist') -Content ($macLines -join "`n")
 
     Write-Host "[Exported] Static .reg, .json, and .plist files generated under policies/" -ForegroundColor Green
 }
@@ -218,11 +220,12 @@ if ($AllowQuic) { [void]$excluded.Add('QuicAllowed') }
 if ($AllowRemoteDebugging) { [void]$excluded.Add('RemoteDebuggingAllowed') }
 if ($AllowLocalNetworkAccess) { [void]$excluded.Add('LocalNetworkAccessBlockedForUrls') }
 
-$policyMap = Resolve-PresetPolicyMap -Manifest $manifest -PresetName $Preset -TargetPlatform 'Windows' -ExcludePolicies $excluded.ToArray()
+$canonicalPreset = Resolve-PresetCanonicalName -Manifest $manifest -PresetName $Preset
+$policyMap = Resolve-PresetPolicyMap -Manifest $manifest -PresetName $canonicalPreset -TargetPlatform 'Windows' -ExcludePolicies $excluded.ToArray()
 Add-DohPolicies -PolicyMap $policyMap -Manifest $manifest -Provider $DohProvider -CustomUrl $CustomDohUrl
 
-Write-Host "`n=== Brave Debloat & Free Origin ===" -ForegroundColor Cyan
-Write-Host ("Preset: {0} | DoH: {1} | Policies: {2} | Mode: {3}" -f $Preset, $DohProvider, $policyMap.Count, $(if ($Apply) { 'APPLY' } else { 'DRY-RUN (no changes written)' })) -ForegroundColor White
+Write-Host "`n=== BraveClean Enterprise ===" -ForegroundColor Cyan
+Write-Host ("Preset: {0} | DoH: {1} | Policies: {2} | Mode: {3}" -f $canonicalPreset, $DohProvider, $policyMap.Count, $(if ($Apply) { 'APPLY' } else { 'DRY-RUN (no changes written)' })) -ForegroundColor White
 
 $currentPolicies = Get-CurrentRegistryPolicies -RegPath $regPath
 if ($Apply) {

@@ -15,11 +15,11 @@ In Brave's engine (`ad_block_only_mode_policy_manager.cc`), enabling Adblock-Onl
 - **Disable Referrer Capping** (`DefaultBraveReferrersSetting = 1`)
 - **Lock component filter lists to a stripped subset**, ignoring custom filter list toggles.
 
-**Fix:** Turn **OFF** `Use Adblock-Only mode` in `brave://settings/shields`, or run `Invoke-BraveOrigin.ps1 -FixAdblockOnlyMode -Apply` (or tick **Turn OFF Adblock-Only Mode** in `Brave-Free-Origin.bat`) with Brave closed. If one site breaks, drop Shields **for that site only**.
+**Fix:** Turn **OFF** `Use Adblock-Only mode` in `brave://settings/shields`, or run `Invoke-BraveOrigin.ps1 -FixAdblockOnlyMode -Apply` (or tick **Turn OFF Adblock-Only Mode** in `BraveClean.bat`) with Brave closed. If one site breaks, drop Shields **for that site only**.
 
 ### HIGH: `WebRTC IP handling policy` (`brave://settings/privacy`)
 When left on **Default**, WebRTC STUN/ICE UDP requests expose your real IP / local LAN IP even behind a VPN or proxy.
-**Fix:** Enforced to `disable_non_proxied_udp` by our `Sovereign` and `Citadel` presets.
+**Fix:** Enforced to `disable_non_proxied_udp` by our `Clean` and `Strict` modes.
 
 ### HIGH: `Containers` (`brave://settings/braveContent`)
 Brave 1.92+ includes native tab **Containers**. Keeping Big Tech/social logins (Google/YouTube, Meta) in dedicated containers isolates their cookies and storage from Banking, Work, and everyday browsing inside the same window.

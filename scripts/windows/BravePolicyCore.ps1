@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# Shared core functions for Brave Debloat & Free Brave Origin (CLI and GUI).
+# Shared core functions for BraveClean Enterprise (CLI and WPF GUI).
 
 function Test-IsAdmin {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -9,7 +9,7 @@ function Test-IsAdmin {
 
 function Assert-AdminForWrite {
     if (-not (Test-IsAdmin)) {
-        throw "Administrator privileges are required to modify HKLM registry policies. Re-run PowerShell or Brave-Free-Origin.bat as Administrator."
+        throw "Administrator privileges are required to modify HKLM registry policies. Re-run PowerShell or BraveClean.bat as Administrator."
     }
 }
 
@@ -32,6 +32,21 @@ function Get-BraveManifest {
         throw "Policy manifest not found at $ManifestPath"
     }
     return (Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json)
+}
+
+function Resolve-PresetCanonicalName {
+    param(
+        [Parameter(Mandatory = $true)]$Manifest,
+        [Parameter(Mandatory = $true)][string]$PresetName
+    )
+    if ($null -ne $Manifest.presets.PSObject.Properties[$PresetName]) { return $PresetName }
+    if ($null -ne $Manifest.PSObject.Properties['presetAliases'] -and $null -ne $Manifest.presetAliases) {
+        $aliasProp = $Manifest.presetAliases.PSObject.Properties[$PresetName]
+        if ($null -ne $aliasProp -and $null -ne $Manifest.presets.PSObject.Properties[[string]$aliasProp.Value]) {
+            return [string]$aliasProp.Value
+        }
+    }
+    throw "Unknown preset '$PresetName' in config/policies.json."
 }
 
 function ConvertTo-PlatformValue {
@@ -63,14 +78,15 @@ function Resolve-PresetPolicyMap {
         [string[]]$ExcludePolicies = @()
     )
 
+    $canonical = Resolve-PresetCanonicalName -Manifest $Manifest -PresetName $PresetName
     $visited = @{}
     $orderedNames = New-Object System.Collections.Generic.List[string]
 
     function Expand-Preset([string]$Name) {
-        if ($visited.ContainsKey($Name)) { return }
-        $visited[$Name] = $true
-        $rawList = $Manifest.presets.$Name
-        if ($null -eq $rawList) { throw "Unknown preset '$Name' in config/policies.json." }
+        $resolved = Resolve-PresetCanonicalName -Manifest $Manifest -PresetName $Name
+        if ($visited.ContainsKey($resolved)) { return }
+        $visited[$resolved] = $true
+        $rawList = $Manifest.presets.$resolved
         foreach ($item in $rawList) {
             if ($item.StartsWith('@')) {
                 Expand-Preset $item.Substring(1)
@@ -81,7 +97,7 @@ function Resolve-PresetPolicyMap {
         }
     }
 
-    Expand-Preset $PresetName
+    Expand-Preset $canonical
 
     $result = [ordered]@{}
     foreach ($name in $orderedNames) {
@@ -91,6 +107,8 @@ function Resolve-PresetPolicyMap {
         if ($def.platforms -notcontains $TargetPlatform) { continue }
         $result[$name] = [pscustomobject]@{
             Name        = $name
+            Title       = [string]$def.title
+            Risk        = [string]$def.risk
             Type        = [string]$def.type
             Value       = (ConvertTo-PlatformValue -Definition $def -TargetPlatform $TargetPlatform)
             Category    = [string]$def.category
@@ -127,18 +145,22 @@ function Add-DohPolicies {
 
     $PolicyMap['DnsOverHttpsMode'] = [pscustomobject]@{
         Name        = 'DnsOverHttpsMode'
+        Title       = 'Enable Encrypted DNS-over-HTTPS'
+        Risk        = 'Safe'
         Type        = 'String'
         Value       = $mode
-        Category    = 'DNS-over-HTTPS'
-        Description = "Enforce DoH mode '$mode'."
+        Category    = 'Network & DNS'
+        Description = "Sets Brave encrypted DNS mode to '$mode'."
     }
     if (-not [string]::IsNullOrWhiteSpace($tpl)) {
         $PolicyMap['DnsOverHttpsTemplates'] = [pscustomobject]@{
             Name        = 'DnsOverHttpsTemplates'
+            Title       = 'Use Ad-Blocking DNS Resolver'
+            Risk        = 'Safe'
             Type        = 'String'
             Value       = $tpl
-            Category    = 'DNS-over-HTTPS'
-            Description = "DoH resolver endpoint: $tpl"
+            Category    = 'Network & DNS'
+            Description = "Routes DNS queries through: $tpl"
         }
     }
 }

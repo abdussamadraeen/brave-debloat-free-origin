@@ -13,7 +13,7 @@ Many GitHub debloat `.bat`/`.reg` scripts copy dead or harmful Chromium keys. Ba
 | `MediaRecommendationsEnabled` | Dead handler since Chromium 89 (`Policy was removed`). |
 | `PrivacySandboxAdTopicsEnabled` / `SiteEnabledAdsEnabled` / `PromptEnabled` | Deprecated/removed; Brave already disables Topics, FLEDGE, and Fenced Frames at compile/renderer level. |
 | `ComponentUpdatesEnabled = 0` | **Harmful:** Freezes Brave Shields filter lists and security component updates while update checks still run. |
-| `DefaultJavaScriptJitSetting = 2` | **Breaks WebAssembly** completely across Figma, codecs, games, and web tools. Instead, our `Citadel` preset uses `DefaultJavaScriptOptimizerSetting = 2` (disables TurboFan/Maglev JIT CVEs while keeping WebAssembly working via Liftoff!). |
+| `DefaultJavaScriptJitSetting = 2` | **Breaks WebAssembly** completely across Figma, codecs, games, and web tools. Instead, our `Strict` preset uses `DefaultJavaScriptOptimizerSetting = 2` (disables TurboFan/Maglev JIT CVEs while keeping WebAssembly working via Liftoff!). |
 | `DefaultCookiesSetting = 4` | Overrides per-site cookie rules and breaks Shields-down compatibility fixes. Use `DefaultBraveRemember1PStorageSetting = 2` or Brave **Auto-Shred** instead. |
 | `DeveloperToolsAvailability = 2` | Breaks F12 DevTools, extension debugging, and Brave's Full-Page Screenshot tool. |
 | `SyncDisabled = 1` | Permanently wipes the device out of its Brave Sync chain. (Leave optional unless you strictly want local-only). |
@@ -22,7 +22,7 @@ Many GitHub debloat `.bat`/`.reg` scripts copy dead or harmful Chromium keys. Ba
 
 ---
 
-## 2. The 4-Layer "Zero-Ads / Sovereign" Stack
+## 2. The 4-Layer "Zero-Ads / Clean Web" Stack
 
 ### Layer 1: Encrypted Ad-Blocking DNS (Before Any Packet Leaves)
 Mullvad discontinued its public free DoH endpoints on November 2, 2026. Live-verified alternatives:

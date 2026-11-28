@@ -1,0 +1,33 @@
+name: CI Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  windows-verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run full PowerShell, Static Export & WPF GUI verification suite
+        shell: powershell
+        run: .\tests\Verify-Suite.ps1
+
+  linux-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Bash syntax
+        run: |
+          bash -n install.sh
+          bash -n scripts/unix/apply-brave-origin.sh
+      - name: Verify Unix policy generation across all presets and --official-origin
+        run: |
+          chmod +x scripts/unix/apply-brave-origin.sh
+          ./scripts/unix/apply-brave-origin.sh --preset Origin
+          ./scripts/unix/apply-brave-origin.sh --preset Clean --doh ControlD
+          ./scripts/unix/apply-brave-origin.sh --preset Strict --doh AdGuard
+          ./scripts/unix/apply-brave-origin.sh --preset Clean --doh ControlD --official-origin
+          ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh Quad9

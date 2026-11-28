@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 1-Line Linux & macOS Installer for Brave Debloat & Free Brave Origin.
+# 1-Line Linux & macOS Installer for BraveClean Enterprise (Brave Debloat & Free Brave Origin).
 # Auto-detects OS and detects if standalone free Linux Brave Origin is installed.
-# Preview by default:
-#   curl -fsSL https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.sh | bash
-# Apply everything at once:
-#   curl -fsSL https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.sh | sudo bash -s -- --apply
 
 REPO_ZIP="https://github.com/abdussamadraeen/brave-debloat-free-origin/archive/refs/heads/main.tar.gz"
-INSTALL_DIR="${HOME}/.local/share/brave-debloat-free-origin"
+INSTALL_DIR="${HOME}/.local/share/braveclean-enterprise"
 if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
   USER_HOME="$(eval echo "~$SUDO_USER")"
-  INSTALL_DIR="$USER_HOME/.local/share/brave-debloat-free-origin"
+  INSTALL_DIR="$USER_HOME/.local/share/braveclean-enterprise"
 fi
 
-echo "[1/3] Downloading Brave Debloat & Free Brave Origin..."
+echo "[1/3] Downloading BraveClean Enterprise..."
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 curl -fsSL "$REPO_ZIP" | tar -xz -C "$TMP_DIR"
@@ -40,9 +36,9 @@ fi
 
 echo "[2/3] Running installer for $OS_NAME..."
 if [[ $# -eq 0 ]]; then
-  "$INSTALL_DIR/scripts/unix/apply-brave-origin.sh" --preset Sovereign --doh ControlD "${EXTRA_FLAGS[@]}"
+  "$INSTALL_DIR/scripts/unix/apply-brave-origin.sh" --preset Clean --doh ControlD "${EXTRA_FLAGS[@]}"
 else
-  "$INSTALL_DIR/scripts/unix/apply-brave-origin.sh" --preset Sovereign --doh ControlD "${EXTRA_FLAGS[@]}" "$@"
+  "$INSTALL_DIR/scripts/unix/apply-brave-origin.sh" --preset Clean --doh ControlD "${EXTRA_FLAGS[@]}" "$@"
 fi
 
 echo "[3/3] Files saved at: $INSTALL_DIR"

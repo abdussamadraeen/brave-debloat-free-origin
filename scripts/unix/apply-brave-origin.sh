@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Brave Debloat & Free Brave Origin - Linux & macOS installer
+# BraveClean Enterprise - Linux & macOS installer
 # Reads config/policies.json as the single source of truth.
+# Supports presets: Origin, Clean (default), Strict (plus aliases OriginCore, Sovereign, Citadel).
 # Dry-run by default; pass --apply to write system policies.
-# On Linux, official Brave Origin is FREE and compiles out 13 built-in bloat keys;
-# pass --official-origin to skip those 13 keys and apply only live hardening policies.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 MANIFEST="$REPO_ROOT/config/policies.json"
-PRESET="Sovereign"
+PRESET="Clean"
 DOH_PROVIDER="Unmanaged"
 CUSTOM_DOH=""
 APPLY=0
@@ -24,7 +23,7 @@ OFFICIAL_ORIGIN=0
 usage() {
   cat <<EOF
 Usage: $(basename "$0") [options]
-  --preset <OriginCore|Sovereign|Citadel>   Preset tier (default: Sovereign)
+  --preset <Origin|Clean|Strict>            Preset tier (default: Clean)
   --doh <Unmanaged|AdGuard|ControlD|Quad9|Automatic|Custom>
   --custom-doh <https://...>                Custom DoH template URL
   --official-origin                         Skip 13 keys compiled out in standalone Linux brave-origin
@@ -55,7 +54,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 OS_NAME="$(uname -s)"
-LINUX_POLICY_FILE="/etc/brave/policies/managed/brave-origin-sovereign.json"
+LINUX_POLICY_FILE="/etc/brave/policies/managed/braveclean-enterprise.json"
 MAC_PLIST="/Library/Managed Preferences/com.brave.Browser.plist"
 
 if [[ "$STATUS" -eq 1 ]]; then
@@ -74,7 +73,7 @@ if [[ "$UNDO" -eq 1 ]]; then
   if [[ "$OS_NAME" == "Linux" ]]; then
     if [[ "$APPLY" -eq 1 ]]; then
       [[ $EUID -eq 0 ]] || { echo "Run with sudo to remove $LINUX_POLICY_FILE" >&2; exit 1; }
-      rm -f "$LINUX_POLICY_FILE"
+      rm -f "$LINUX_POLICY_FILE" "/etc/brave/policies/managed/brave-origin-sovereign.json"
       echo "[Removed] $LINUX_POLICY_FILE"
     else
       echo "[Dry-Run] Would remove $LINUX_POLICY_FILE"
@@ -102,6 +101,16 @@ platform = "Linux" if os_name == "Linux" else "macOS"
 with open(manifest_path, "r", encoding="utf-8") as f:
     m = json.load(f)
 
+aliases = m.get("presetAliases", {})
+def resolve_preset(name):
+    if name in m["presets"]:
+        return name
+    if name in aliases and aliases[name] in m["presets"]:
+        return aliases[name]
+    sys.exit(f"Error: Unknown preset '{name}'")
+
+preset = resolve_preset(preset)
+
 excluded = set()
 if k_sr == "1": excluded.add("BraveSpeedreaderEnabled")
 if k_wb == "1": excluded.add("BraveWaybackMachineEnabled")
@@ -117,6 +126,7 @@ if official_origin == "1":
 
 seen, names = set(), []
 def expand(p):
+    p = resolve_preset(p)
     if p in seen: return
     seen.add(p)
     for item in m["presets"][p]:
