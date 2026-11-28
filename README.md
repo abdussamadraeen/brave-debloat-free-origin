@@ -1,9 +1,60 @@
 # Brave Debloat & Free Brave Origin (Windows, Linux, macOS)
 
-> **Free Brave Origin alternative & full browser debloater — zero bloat, zero ads, zero telemetry, zero placebo policies.**  
-> Verified against **Brave `1.100.59` / Chromium `158`**.
+> **Turn standard Brave into a clean, zero-ads, zero-telemetry, Brave Origin-grade browser in under 60 seconds.**  
+> Verified against **Brave `1.100.59` / Chromium `158`**. **100% reversible** (automatic backups + 1-click restore).
 
-Turn standard **Brave Browser** into a clean, **Brave Origin**-grade, exploit-hardened browser using official system policies (`HKLM` Registry on Windows, `/etc/brave/policies/managed` on Linux, `/Library/Managed Preferences` on macOS) — **no binary patching**, **dry-run previews by default**, **1-click Windows GUI (`Brave-Free-Origin.bat`)**, **PowerShell CLI (`Invoke-BraveOrigin.ps1`)**, and **1-command backup & restore**.
+---
+
+## ⚡ Quick Start — Apply Everything for Your Machine
+
+Pick your operating system below. **Nothing modifies your browser until you confirm / pass `--apply`**.
+
+### 🪟 Windows (Normal Users — Click & Go GUI)
+1. **Option A (1-Line PowerShell — Fastest):**  
+   Open **PowerShell**, paste this line, and press Enter (opens the 1-Click GUI):
+   ```powershell
+   irm https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.ps1 | iex
+   ```
+   *(Want zero clicks? Run as Admin with auto-apply: `$env:BRAVE_AUTO_APPLY='1'; irm https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.ps1 | iex`)*
+
+2. **Option B (No Terminal — Download ZIP):**  
+   Click **`<> Code` -> `Download ZIP`** at the top right -> Extract the folder -> Double-click **`Brave-Free-Origin.bat`** -> Click **`Apply to Brave`**.
+
+### 🐧 Linux & 🍎 macOS (Auto-Detects Your OS & Brave Origin)
+First **preview** what will change (safe dry-run, edits nothing):
+```bash
+curl -fsSL https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.sh | bash
+```
+Then **apply everything at once** (auto-detects Linux vs macOS, and automatically switches to `--official-origin` if you already run standalone free Linux `brave-origin`):
+```bash
+curl -fsSL https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.sh | sudo bash -s -- --apply
+```
+
+---
+
+## 🗺️ How to Navigate This Repo (Plain-English Map)
+
+Don't know which folder to click? Every file in this repository has one clear job:
+
+| If You Want To... | Open This File / Folder | Plain-English Purpose |
+|---|---|---|
+| **Apply / Undo with a GUI (Windows)** | [`Brave-Free-Origin.bat`](Brave-Free-Origin.bat) | Double-click launcher that opens the dark-mode GUI (`Sovereign` / `OriginCore` / `Citadel` + DoH + Undo). |
+| **Kill 99.9% of Ads, Trackers & Paywalls** | [`filters/filter-lists.txt`](filters/filter-lists.txt) | Copy-paste these 3 verified URLs into `brave://settings/shields/filters` (HaGeZi PRO + TIF + Bypass Paywalls Clean). |
+| **Remove Login Popups & Unlock Copy/Right-Click** | [`filters/custom-rules-and-scriptlets.txt`](filters/custom-rules-and-scriptlets.txt) | Extra cosmetic rules + Brave Developer Mode scriptlets. |
+| **Enable Containers, uBlock MV2 & Clean Google (`&udm=14`)** | [`docs/ADVANCED_HARDENING.md`](docs/ADVANCED_HARDENING.md) | Step-by-step guide for browser features scripts cannot click for you (Containers, Auto-Shred, MV2 extensions, `brave://flags`). |
+| **Fix Hidden Brave Privacy Traps (Adblock-Only, WebRTC)** | [`docs/SETTINGS_AUDIT.md`](docs/SETTINGS_AUDIT.md) | Explains why "Adblock-Only mode" silently turns off 13 Shields protections and how to avoid common Brave traps. |
+| **Import Without Running Scripts (`.reg` / `.json` / `.plist`)** | [`policies/`](policies/) | Pre-generated static policy files ([Windows `.reg`](policies/windows/), [Linux `.json`](policies/linux/), [macOS `.plist`](policies/macos/)) + [`brave-undo.reg`](policies/windows/brave-undo.reg). |
+| **Use PowerShell Automation CLI (Windows)** | [`scripts/windows/Invoke-BraveOrigin.ps1`](scripts/windows/Invoke-BraveOrigin.ps1) | Scriptable CLI (`-Status`, `-Preset`, `-DohProvider`, `-FixAdblockOnlyMode`, `-Undo`, `-ExportStatic`). |
+| **Audit Every Single Policy Applied** | [`config/policies.json`](config/policies.json) | Single source of truth driving every script, GUI, `.reg`, `.json`, and `.plist` in this repo. |
+
+---
+
+## ✅ 60-Second Checklist After Running the Installer
+Scripts handle all OS/engine policies and encrypted DNS automatically. To complete the full "Zero-Ads / Ahead-of-Time" stack inside Brave:
+1. **Close & reopen Brave completely**, then visit **`brave://policy`** — verify every entry shows **`Status: OK`**.
+2. Open **`brave://settings/shields`** — verify **Use Adblock-Only mode** is **OFF** and set **Trackers & ads blocking** to **Aggressive**.
+3. Open **`brave://settings/shields/filters`** — paste the 3 custom filter URLs from [`filters/filter-lists.txt`](filters/filter-lists.txt).
+4. Open **`brave://settings/braveContent`** — turn **Enable Containers** **ON** to isolate Google, Banking, Shopping, and Work tabs.
 
 ---
 
@@ -11,7 +62,7 @@ Turn standard **Brave Browser** into a clean, **Brave Origin**-grade, exploit-ha
 
 > **Note for Linux Users:** Official **Brave Origin** is **100% FREE on Linux** (install standalone via `curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh`, or enable the free tier inside regular Linux Brave at `brave://settings/system`), whereas on **Windows and macOS** official Brave Origin requires a paid license (~$60).
 
-Even if you already run **free official Brave Origin on Linux**, official Origin only removes Brave's own monetization/extra services — it **does not** enforce the deeper network, exploit, Shields, or DNS protections included in `Sovereign` and `Citadel`:
+Even if you already run **free official Brave Origin on Linux**, official Origin only strips Brave's own bloat (16 keys) — it **does not** enforce the deeper network, exploit, Shields, or DNS protections included in `Sovereign` and `Citadel`:
 
 | Capability | Official Brave Origin (Linux: Free / Win & macOS: Paid) | This Suite (`OriginCore`) | This Suite (`Sovereign` / `Citadel`) |
 |---|---|---|---|
@@ -25,34 +76,46 @@ Even if you already run **free official Brave Origin on Linux**, official Origin
 | **V8 No-JIT Exploit Defense (`DefaultJavaScriptOptimizerSetting=2`) + Windows ACG (`Citadel`)** | No | No | **Yes (`Citadel`)** |
 | **Encrypted Ad-Blocking DNS-over-HTTPS (Control D / AdGuard)** | Manual | Optional | **Optional 1-Flag** |
 
-If you run the standalone **free Linux Brave Origin binary**, pass `--official-origin` to `scripts/unix/apply-brave-origin.sh` (or use `policies/linux/brave-origin-addon-sovereign.json`) so the 13 already-compiled-out bloat keys are skipped and only live security, Shields, WebRTC, and DNS policies are written to `/etc/brave/policies/managed/`.
+---
+
+## Preset Tiers Explained
+
+| Tier | Policies | Who It's For | What It Does |
+|---|---|---|---|
+| **`OriginCore`** | 16 | Exact **Brave Origin** parity | Strips Rewards/BAT, Sponsored Ads service, Leo AI, Local AI, Wallet/Web3, VPN, News, Talk, Playlist, Web Discovery, Speedreader, Wayback, Tor, Email Aliases / Brave Account banner, P3A, Stats Ping, Crash Reporting. Keeps Sync & DevTools intact. |
+| **`Sovereign`** *(Default)* | 48 | Best daily driver ("God-Mode Clean") | Everything in `OriginCore` + enforces Shields Adblock/Farbling/Referrers/3P-Cookies/De-AMP/Debouncing/GPC/Query-Stripping, plugs WebRTC IP leaks, disables QUIC & Prefetch, closes CDP cookie theft, blocks sideloaded & `--load-extension` malware, blocks public-site LAN/localhost scans, disables XSLT, enables Per-Origin Site Isolation, enables Memory Saver, kills Background Mode & Cast LAN chatter. |
+| **`Citadel`** | 65 | Maximum exploit resistance | Everything in `Sovereign` + kills V8 TurboFan/Maglev JIT compilers (`DefaultJavaScriptOptimizerSetting=2` while keeping WebAssembly!), enforces Strict HTTPS across both Brave & Chromium engines, enables Windows Arbitrary Code Guard (`DynamicCodeSettings=1`), blocks font/screen/sensor/location/notification/USB/Serial/HID probing, Auto-forgets 1P storage on tab close, and disables built-in password/autofill stores. |
 
 ---
 
-## Choose Your Windows Workflow (Both Included)
+## Advanced CLI Usage & Undo
 
-### Option 1: 1-Click Free Brave Origin GUI (Windows)
-Double-click **`Brave-Free-Origin.bat`** to open the dark-mode GUI:
-- Pick **`OriginCore`** (exact Free Brave Origin parity), **`Sovereign`** (recommended clean + hardened daily driver), or **`Citadel`** (maximum lockdown + V8 no-JIT).
-- Toggle individual policies, choose encrypted ad-blocking DoH DNS (**Control D** / **AdGuard** / **Quad9**), fix **Adblock-Only mode**, preview changes safely (**Dry-Run**), **Apply to Brave**, or **Restore Backup** in one click.
-
-### Option 2: PowerShell Debloat CLI (Dry-Run First)
+### Windows PowerShell CLI
 ```powershell
-# 1. Inspect current Brave policies & profile health (read-only)
+# Inspect current policies & Adblock-Only mode health (read-only)
 .\scripts\windows\Invoke-BraveOrigin.ps1 -Status
 
-# 2. Dry-run preview Sovereign preset + Keep Speedreader/Wayback + Control D Adblock DNS (writes nothing)
+# Dry-run preview (keep Speedreader + Wayback + Control D ad-blocking DNS)
 .\scripts\windows\Invoke-BraveOrigin.ps1 -Preset Sovereign -KeepSpeedreader -KeepWayback -DohProvider ControlD
 
-# 3. Apply in Administrator PowerShell (auto-saves backup under backups\)
-#    Add -FixAdblockOnlyMode (with Brave closed) if your Shields are stuck in Adblock-Only mode
+# Apply in Administrator PowerShell (auto-saves backup under backups\)
 .\scripts\windows\Invoke-BraveOrigin.ps1 -Preset Sovereign -KeepSpeedreader -KeepWayback -DohProvider ControlD -Apply -FixAdblockOnlyMode
 
-# 4. Revert back to your exact prior registry state anytime
+# Undo / restore exact prior registry state anytime
 .\scripts\windows\Invoke-BraveOrigin.ps1 -Undo -Apply
 ```
 
-Verify inside Brave by visiting **`brave://policy`** and confirming every row shows **`Status: OK`**.
+### Linux & macOS CLI
+```bash
+# Regular Brave
+sudo ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD --apply
+
+# Standalone Free Linux Brave Origin (skips 13 already-compiled-out bloat keys)
+sudo ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD --official-origin --apply
+
+# Remove / undo
+sudo ./scripts/unix/apply-brave-origin.sh --undo --apply
+```
 
 ---
 
@@ -66,76 +129,23 @@ Verify inside Brave by visiting **`brave://policy`** and confirming every row sh
 | **[ltx0101/SlimBrave](https://github.com/ltx0101/SlimBrave)** | Original Windows PowerShell GUI. | Outdated policy list (`EnableDoNotTrack`, `SafeBrowsingExtendedReportingEnabled`, `IPFSEnabled`). |
 | **[flyingPenguinW/brave-origin](https://github.com/flyingPenguinW/brave-origin)** | Simple 1-file `.bat`/`.sh` script. | Forces opinionated lockouts (`DeveloperToolsAvailability=2`, `SyncDisabled=1`, `about:blank`, no-op `AlternateErrorPagesEnabled`). |
 
-**What this repo guarantees:**
-1. **Single Source of Truth (`config/policies.json`)**: Drives the Windows GUI, Windows CLI, Linux/macOS Bash script, and static `.reg` / `.json` / `.plist` files with zero drift.
-2. **Zero Placebo Policies**: Every policy key is verified against `brave-core` / Chromium 158 (no dead `EnableDoNotTrack`, no `MediaRecommendationsEnabled`, no `ComponentUpdatesEnabled=0` footguns).
-3. **Adblock-Only Trap Detection**: Automatically detects & repairs `adblock_only_mode_enabled` in `Local State` (which silently disables Brave fingerprinting, De-AMP, GPC, and third-party cookie blocking!).
-
 ---
 
-## Preset Tiers
-
-| Tier | Who It's For | What It Enforces |
-|---|---|---|
-| **`OriginCore`** (16 policies) | Exact parity with official **Brave Origin** | Strips Rewards/BAT, Sponsored Ads service, Leo AI, Local AI, Wallet/Web3, VPN, News, Talk, Playlist, Web Discovery, Speedreader, Wayback, Tor, Email Aliases / Brave Account banner, P3A, Stats Ping, Crash Reporting. |
-| **`Sovereign`** *(Default — 48 policies)* | Best daily driver ("God-Mode Clean") | Everything in `OriginCore` + locks Shields Adblock/Farbling/Referrers/3P-Cookies/De-AMP/Debouncing/GPC/Query-Stripping ON, plugs WebRTC IP leaks, disables QUIC & Prefetch, blocks CDP Remote Debugging cookie theft, blocks sideloaded & `--load-extension` malware, blocks public-site LAN/localhost scanning, disables XSLT, enforces Per-Origin Site Isolation (`OriginKeyedProcessesEnabled`), enables Memory Saver, kills Background Mode & Cast LAN chatter. |
-| **`Citadel`** (65 policies) | Maximum exploit resistance & privacy | Everything in `Sovereign` + kills V8 TurboFan/Maglev JIT compilers (`DefaultJavaScriptOptimizerSetting=2` while keeping WebAssembly!), forces Strict HTTPS across both Brave & Chromium engines, enables Windows Arbitrary Code Guard (`DynamicCodeSettings=1`), blocks font/screen/sensor/location/notification/USB/Serial/HID probing, Auto-forgets 1P storage on tab close, and disables built-in password/autofill stores. |
-
-> Need to keep **Speedreader**, **Wayback Machine**, **Tor**, **QUIC**, **Remote Debugging**, or **LAN web apps**? Use the GUI toggles or pass `-KeepSpeedreader`, `-KeepWayback`, `-KeepTor`, `-AllowQuic`, `-AllowRemoteDebugging`, or `-AllowLocalNetworkAccess`.
-
----
-
-## Linux / macOS & Static Exports
-
-### Regular Brave on Linux / macOS
-```bash
-chmod +x scripts/unix/apply-brave-origin.sh
-
-# Dry-run preview
-./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD
-
-# Apply system policy
-sudo ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD --apply
-
-# Remove / undo
-sudo ./scripts/unix/apply-brave-origin.sh --undo --apply
-```
-
-### Already Running Free Official Linux Brave Origin?
-Install official free Brave Origin on Linux (`curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh`), then layer Sovereign network/exploit/Shields/DoH hardening on top (skipping the 13 keys Origin already compiled out):
-```bash
-sudo ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD --official-origin --apply
-```
-
-Static exports pre-generated from `config/policies.json` live under `policies/` (`.reg` for Windows, `.json` for Linux — including `policies/linux/brave-origin-addon-sovereign.json`, `.plist` for macOS). Regenerate after editing `config/policies.json`:
-```powershell
-.\scripts\windows\Invoke-BraveOrigin.ps1 -ExportStatic
-```
-
----
-
-## Repository Layout
+## Repository Structure
 
 ```text
 brave-debloat-free-origin/
+├── install.ps1                       # 1-line Windows downloader + GUI/auto-apply launcher
+├── install.sh                        # 1-line Linux/macOS downloader + OS/Origin auto-detector
 ├── Brave-Free-Origin.bat             # 1-click Windows GUI launcher (auto-elevates)
-├── config/
-│   └── policies.json                 # Single source of truth (Brave 1.100 / Cr158)
+├── config/policies.json              # Single source of truth (Brave 1.100 / Cr158)
 ├── scripts/
 │   ├── windows/
 │   │   ├── BravePolicyCore.ps1       # Shared engine (presets, backup/restore, Local State repair)
 │   │   ├── Brave-Free-Origin-GUI.ps1 # Windows Forms dark-mode GUI
 │   │   └── Invoke-BraveOrigin.ps1    # Dry-run-first PowerShell CLI & static exporter
-│   └── unix/
-│       └── apply-brave-origin.sh     # Linux & macOS installer
-├── policies/
-│   ├── windows/*.reg                 # Generated UTF-16LE Windows Registry exports + undo
-│   ├── linux/*.json                  # Generated /etc/brave/policies/managed JSONs
-│   └── macos/*.plist                 # Generated macOS Managed Preferences plist
-├── filters/
-│   ├── filter-lists.txt              # Live-verified HaGeZi + Bypass Paywalls Clean URLs
-│   └── custom-rules-and-scriptlets.txt
-└── docs/
-    ├── ADVANCED_HARDENING.md         # Containers, Auto-Shred, MV2 uBlock, &udm=14, Flags
-    └── SETTINGS_AUDIT.md             # Full profile & privacy audit guide
+│   └── unix/apply-brave-origin.sh    # Linux & macOS installer
+├── policies/                         # Pre-generated .reg (Win), .json (Linux), .plist (macOS)
+├── filters/                          # Ready-to-paste adblock filter URLs & scriptlets
+└── docs/                             # Advanced hardening & settings audit guides
 ```

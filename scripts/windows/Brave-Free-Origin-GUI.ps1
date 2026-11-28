@@ -289,7 +289,8 @@ $btnApply.Add_Click({
         }
         $jsonMsgs = Update-LocalBraveJsonFiles -BackupDir $BackupDir -DisableAdblockOnly:$chkFixAdblockOnly.Checked -CleanLayout:$chkCleanLayout.Checked -DoApply
         foreach ($m in $jsonMsgs) { [void]$lines.Add($m) }
-        [void]$lines.Add('[DONE] Restart Brave completely and open brave://policy to verify.')
+        [void]$lines.Add('[DONE] Restart Brave completely and open brave://policy to verify Status: OK.')
+        [void]$lines.Add('[NEXT] Optional zero-ad boost: paste filters\filter-lists.txt into brave://settings/shields/filters and turn ON Containers in brave://settings/braveContent.')
         $txtLog.Text = ($lines -join "`r`n")
         Update-PolicyChecklist
     }
