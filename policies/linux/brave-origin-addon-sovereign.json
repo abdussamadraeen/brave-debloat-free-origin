@@ -1,0 +1,41 @@
+{
+    "BraveP3AEnabled":  false,
+    "BraveStatsPingEnabled":  false,
+    "MetricsReportingEnabled":  false,
+    "UrlKeyedAnonymizedDataCollectionEnabled":  false,
+    "AccessibilityImageLabelsEnabled":  false,
+    "PasswordLeakDetectionEnabled":  false,
+    "BrowserSignin":  0,
+    "SearchSuggestEnabled":  false,
+    "SpellCheckServiceEnabled":  false,
+    "BraveGlobalPrivacyControlEnabled":  true,
+    "BraveDeAmpEnabled":  true,
+    "BraveDebouncingEnabled":  true,
+    "BraveTrackingQueryParametersFilteringEnabled":  true,
+    "BraveReduceLanguageEnabled":  true,
+    "DefaultBraveAdblockSetting":  2,
+    "DefaultBraveFingerprintingV2Setting":  3,
+    "DefaultBraveReferrersSetting":  2,
+    "BlockThirdPartyCookies":  true,
+    "WebRtcIPHandling":  "disable_non_proxied_udp",
+    "QuicAllowed":  false,
+    "NetworkPredictionOptions":  2,
+    "PaymentMethodQueryEnabled":  false,
+    "BasicAuthOverHttpEnabled":  false,
+    "RemoteDebuggingAllowed":  false,
+    "BlockExternalExtensions":  true,
+    "ExtensionInstallTypeBlocklist":  [
+                                          "command_line"
+                                      ],
+    "LocalNetworkAccessBlockedForUrls":  [
+                                             "*"
+                                         ],
+    "ExternalProtocolDialogShowAlwaysOpenCheckbox":  false,
+    "XSLTEnabled":  false,
+    "SitePerProcess":  true,
+    "OriginKeyedProcessesEnabled":  true,
+    "BackgroundModeEnabled":  false,
+    "HighEfficiencyModeEnabled":  true,
+    "EnableMediaRouter":  false,
+    "DefaultBrowserSettingEnabled":  false
+}

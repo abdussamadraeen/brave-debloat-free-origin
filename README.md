@@ -7,6 +7,28 @@ Turn standard **Brave Browser** into a clean, **Brave Origin**-grade, exploit-ha
 
 ---
 
+## Official Brave Origin (Paid Win/macOS, Free on Linux) vs. This Suite
+
+> **Note for Linux Users:** Official **Brave Origin** is **100% FREE on Linux** (install standalone via `curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh`, or enable the free tier inside regular Linux Brave at `brave://settings/system`), whereas on **Windows and macOS** official Brave Origin requires a paid license (~$60).
+
+Even if you already run **free official Brave Origin on Linux**, official Origin only removes Brave's own monetization/extra services — it **does not** enforce the deeper network, exploit, Shields, or DNS protections included in `Sovereign` and `Citadel`:
+
+| Capability | Official Brave Origin (Linux: Free / Win & macOS: Paid) | This Suite (`OriginCore`) | This Suite (`Sovereign` / `Citadel`) |
+|---|---|---|---|
+| **Price** | Free (Linux) / Paid ~$60 (Win & macOS) | **Free (All OS)** | **Free (All OS)** |
+| **Strips Rewards, Wallet, Leo, Local AI, VPN, News, Talk, Playlist, Tor, P3A, Stats** | Compiled out (standalone) / Hidden | Disabled via Policy | Disabled via Policy |
+| **Enforces Shields (Adblock, Farbling, Referrers, 3P Cookies, De-AMP, GPC) against Adblock-Only Mode** | No | No | **Yes** |
+| **Plugs WebRTC IP Leaks (`disable_non_proxied_udp`) & Disables QUIC** | No | No | **Yes** |
+| **Blocks CDP Remote Debugging Cookie Theft (`RemoteDebuggingAllowed=0`)** | No | No | **Yes** |
+| **Blocks Sideloaded & `--load-extension` Malware + Public-to-LAN/Localhost Scans** | No | No | **Yes** |
+| **Per-Origin Site Isolation (`OriginKeyedProcessesEnabled`) & Disables XSLT** | No | No | **Yes** |
+| **V8 No-JIT Exploit Defense (`DefaultJavaScriptOptimizerSetting=2`) + Windows ACG (`Citadel`)** | No | No | **Yes (`Citadel`)** |
+| **Encrypted Ad-Blocking DNS-over-HTTPS (Control D / AdGuard)** | Manual | Optional | **Optional 1-Flag** |
+
+If you run the standalone **free Linux Brave Origin binary**, pass `--official-origin` to `scripts/unix/apply-brave-origin.sh` (or use `policies/linux/brave-origin-addon-sovereign.json`) so the 13 already-compiled-out bloat keys are skipped and only live security, Shields, WebRTC, and DNS policies are written to `/etc/brave/policies/managed/`.
+
+---
+
 ## Choose Your Windows Workflow (Both Included)
 
 ### Option 1: 1-Click Free Brave Origin GUI (Windows)
@@ -65,6 +87,7 @@ Verify inside Brave by visiting **`brave://policy`** and confirming every row sh
 
 ## Linux / macOS & Static Exports
 
+### Regular Brave on Linux / macOS
 ```bash
 chmod +x scripts/unix/apply-brave-origin.sh
 
@@ -78,7 +101,13 @@ sudo ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD --ap
 sudo ./scripts/unix/apply-brave-origin.sh --undo --apply
 ```
 
-Static exports pre-generated from `config/policies.json` live under `policies/` (`.reg` for Windows, `.json` for Linux, `.plist` for macOS). Regenerate after editing `config/policies.json`:
+### Already Running Free Official Linux Brave Origin?
+Install official free Brave Origin on Linux (`curl -fsS https://dl.brave.com/install.sh | FLAVOR=origin sh`), then layer Sovereign network/exploit/Shields/DoH hardening on top (skipping the 13 keys Origin already compiled out):
+```bash
+sudo ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh ControlD --official-origin --apply
+```
+
+Static exports pre-generated from `config/policies.json` live under `policies/` (`.reg` for Windows, `.json` for Linux — including `policies/linux/brave-origin-addon-sovereign.json`, `.plist` for macOS). Regenerate after editing `config/policies.json`:
 ```powershell
 .\scripts\windows\Invoke-BraveOrigin.ps1 -ExportStatic
 ```

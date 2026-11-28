@@ -36,8 +36,12 @@
     "BasicAuthOverHttpEnabled":  false,
     "RemoteDebuggingAllowed":  false,
     "BlockExternalExtensions":  true,
-    "ExtensionInstallTypeBlocklist":  "command_line",
-    "LocalNetworkAccessBlockedForUrls":  "*",
+    "ExtensionInstallTypeBlocklist":  [
+                                          "command_line"
+                                      ],
+    "LocalNetworkAccessBlockedForUrls":  [
+                                             "*"
+                                         ],
     "ExternalProtocolDialogShowAlwaysOpenCheckbox":  false,
     "XSLTEnabled":  false,
     "SitePerProcess":  true,

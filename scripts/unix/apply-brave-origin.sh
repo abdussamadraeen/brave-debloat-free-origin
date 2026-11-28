@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Brave Origin & Sovereign Hardening - Linux & macOS installer
+# Brave Debloat & Free Brave Origin - Linux & macOS installer
 # Reads config/policies.json as the single source of truth.
 # Dry-run by default; pass --apply to write system policies.
+# On Linux, official Brave Origin is FREE and compiles out 13 built-in bloat keys;
+# pass --official-origin to skip those 13 keys and apply only live hardening policies.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -17,6 +19,7 @@ STATUS=0
 KEEP_SPEEDREADER=0
 KEEP_WAYBACK=0
 KEEP_TOR=0
+OFFICIAL_ORIGIN=0
 
 usage() {
   cat <<EOF
@@ -24,6 +27,7 @@ Usage: $(basename "$0") [options]
   --preset <OriginCore|Sovereign|Citadel>   Preset tier (default: Sovereign)
   --doh <Unmanaged|AdGuard|ControlD|Quad9|Automatic|Custom>
   --custom-doh <https://...>                Custom DoH template URL
+  --official-origin                         Skip 13 keys compiled out in standalone Linux brave-origin
   --keep-speedreader                        Keep Speedreader enabled
   --keep-wayback                            Keep Wayback Machine prompts
   --keep-tor                                Keep Private Window with Tor
@@ -38,6 +42,7 @@ while [[ $# -gt 0 ]]; do
     --preset) PRESET="$2"; shift 2 ;;
     --doh) DOH_PROVIDER="$2"; shift 2 ;;
     --custom-doh) CUSTOM_DOH="$2"; shift 2 ;;
+    --official-origin) OFFICIAL_ORIGIN=1; shift ;;
     --keep-speedreader) KEEP_SPEEDREADER=1; shift ;;
     --keep-wayback) KEEP_WAYBACK=1; shift ;;
     --keep-tor) KEEP_TOR=1; shift ;;
@@ -89,10 +94,10 @@ fi
 
 command -v python3 >/dev/null 2>&1 || { echo "python3 is required to parse config/policies.json" >&2; exit 1; }
 
-GENERATED_JSON="$(python3 - "$MANIFEST" "$OS_NAME" "$PRESET" "$DOH_PROVIDER" "$CUSTOM_DOH" "$KEEP_SPEEDREADER" "$KEEP_WAYBACK" "$KEEP_TOR" <<'PYEOF'
+GENERATED_JSON="$(python3 - "$MANIFEST" "$OS_NAME" "$PRESET" "$DOH_PROVIDER" "$CUSTOM_DOH" "$KEEP_SPEEDREADER" "$KEEP_WAYBACK" "$KEEP_TOR" "$OFFICIAL_ORIGIN" <<'PYEOF'
 import json, sys
 
-manifest_path, os_name, preset, doh, custom_doh, k_sr, k_wb, k_tor = sys.argv[1:]
+manifest_path, os_name, preset, doh, custom_doh, k_sr, k_wb, k_tor, official_origin = sys.argv[1:]
 platform = "Linux" if os_name == "Linux" else "macOS"
 with open(manifest_path, "r", encoding="utf-8") as f:
     m = json.load(f)
@@ -101,6 +106,14 @@ excluded = set()
 if k_sr == "1": excluded.add("BraveSpeedreaderEnabled")
 if k_wb == "1": excluded.add("BraveWaybackMachineEnabled")
 if k_tor == "1": excluded.add("TorDisabled")
+if official_origin == "1":
+    excluded.update({
+        "BraveRewardsDisabled", "BraveWalletDisabled", "BraveVPNDisabled",
+        "BraveAIChatEnabled", "BraveLocalAIEnabled", "BraveNewsDisabled",
+        "BraveTalkDisabled", "BravePlaylistEnabled", "BraveWebDiscoveryEnabled",
+        "BraveSpeedreaderEnabled", "BraveWaybackMachineEnabled", "TorDisabled",
+        "EmailAliasesEnabled"
+    })
 
 seen, names = set(), []
 def expand(p):
@@ -145,10 +158,10 @@ PYEOF
 )"
 
 if [[ "$APPLY" -eq 0 ]]; then
-  echo "=== Dry-Run Preview ($OS_NAME / Preset: $PRESET / DoH: $DOH_PROVIDER) ==="
+  echo "=== Dry-Run Preview ($OS_NAME / Preset: $PRESET / DoH: $DOH_PROVIDER / OfficialOrigin: $OFFICIAL_ORIGIN) ==="
   echo "$GENERATED_JSON"
   echo ""
-  echo "Nothing written. Re-run with: sudo $0 --preset $PRESET --doh $DOH_PROVIDER --apply"
+  echo "Nothing written. Re-run with: sudo $0 --preset $PRESET --doh $DOH_PROVIDER $( [[ $OFFICIAL_ORIGIN -eq 1 ]] && echo '--official-origin ' )--apply"
   exit 0
 fi
 

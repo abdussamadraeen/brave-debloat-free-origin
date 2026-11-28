@@ -43,6 +43,23 @@ $BackupDir = Join-Path $RepoRoot 'backups'
 
 . (Join-Path $ScriptDir 'BravePolicyCore.ps1')
 
+function Write-LinuxPolicyJson {
+    param(
+        [Parameter(Mandatory = $true)]$PolicyMap,
+        [Parameter(Mandatory = $true)][string]$Path
+    )
+    $obj = [ordered]@{}
+    foreach ($entry in $PolicyMap.Values) {
+        if ($entry.Type -eq 'List') {
+            $obj[$entry.Name] = [string[]]@($entry.Value)
+        }
+        else {
+            $obj[$entry.Name] = $entry.Value
+        }
+    }
+    Write-Utf8NoBom -Path $Path -Content ($obj | ConvertTo-Json -Depth 10)
+}
+
 function Export-StaticPolicyArtifacts {
     param([Parameter(Mandatory = $true)]$Manifest)
 
@@ -94,12 +111,19 @@ function Export-StaticPolicyArtifacts {
         $regLines | Set-Content -LiteralPath (Join-Path $winOut "$slug.reg") -Encoding Unicode
 
         $linMap = Resolve-PresetPolicyMap -Manifest $Manifest -PresetName $presetKey -TargetPlatform 'Linux'
-        $linObj = [ordered]@{}
-        foreach ($entry in $linMap.Values) {
-            $linObj[$entry.Name] = if ($entry.Type -eq 'List') { @($entry.Value) } else { $entry.Value }
-        }
-        Write-Utf8NoBom -Path (Join-Path $linOut "$slug.json") -Content ($linObj | ConvertTo-Json -Depth 10)
+        Write-LinuxPolicyJson -PolicyMap $linMap -Path (Join-Path $linOut "$slug.json")
     }
+
+    # Linux add-on for official free Brave Origin binary (excludes 13 compiled-out bloat keys)
+    $originCompiledOut = @(
+        'BraveRewardsDisabled', 'BraveWalletDisabled', 'BraveVPNDisabled',
+        'BraveAIChatEnabled', 'BraveLocalAIEnabled', 'BraveNewsDisabled',
+        'BraveTalkDisabled', 'BravePlaylistEnabled', 'BraveWebDiscoveryEnabled',
+        'BraveSpeedreaderEnabled', 'BraveWaybackMachineEnabled', 'TorDisabled',
+        'EmailAliasesEnabled'
+    )
+    $addonMap = Resolve-PresetPolicyMap -Manifest $Manifest -PresetName 'Sovereign' -TargetPlatform 'Linux' -ExcludePolicies $originCompiledOut
+    Write-LinuxPolicyJson -PolicyMap $addonMap -Path (Join-Path $linOut 'brave-origin-addon-sovereign.json')
 
     $undoLines = New-Object System.Collections.Generic.List[string]
     [void]$undoLines.Add('Windows Registry Editor Version 5.00')
