@@ -88,4 +88,27 @@ Write-Host '=== [5/5] Verifying WPF Enterprise GUI construction & search ===' -F
 $guiPath = Join-Path $RepoRoot 'scripts\windows\BraveClean-GUI.ps1'
 & $guiPath -HeadlessSelfTest
 
+Write-Host '=== [6/6] Verifying fresh/empty Brave profile edge cases under StrictMode ===' -ForegroundColor Cyan
+. (Join-Path $RepoRoot 'scripts\windows\BravePolicyCore.ps1')
+$tmpUserData = Join-Path $env:TEMP ("brave-test-profile-" + [guid]::NewGuid().ToString('N'))
+try {
+    # Case A: Missing User Data folder entirely
+    $hMissing = Get-BraveProfileHealth -UserDataDir $tmpUserData
+    if ($hMissing.AdblockOnlyMode -or $hMissing.VerticalTabs -or $hMissing.Containers) {
+        throw 'Expected false flags for missing profile directory'
+    }
+    # Case B: Minimal {} Local State and Default/Preferences without brave keys
+    New-Item -Path (Join-Path $tmpUserData 'Default') -ItemType Directory -Force | Out-Null
+    '{}' | Set-Content -LiteralPath (Join-Path $tmpUserData 'Local State') -Encoding UTF8
+    '{"brave":{"shields":{}}}' | Set-Content -LiteralPath (Join-Path $tmpUserData 'Default\Preferences') -Encoding UTF8
+    $hMinimal = Get-BraveProfileHealth -UserDataDir $tmpUserData
+    if ($hMinimal.AdblockOnlyMode -or $hMinimal.VerticalTabs -or $hMinimal.Containers) {
+        throw 'Expected false flags for minimal profile JSON'
+    }
+    Write-Host '  [OK Edge Cases] Missing & minimal Brave profile JSON handled cleanly' -ForegroundColor Green
+}
+finally {
+    if (Test-Path -LiteralPath $tmpUserData) { Remove-Item -LiteralPath $tmpUserData -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 Write-Host "`nALL SUITE CHECKS PASSED." -ForegroundColor Green

@@ -17,7 +17,14 @@
    *(Zero-click auto-apply: `$env:BRAVE_AUTO_APPLY='1'; irm https://raw.githubusercontent.com/abdussamadraeen/brave-debloat-free-origin/main/install.ps1 | iex`)*
 
 2. **Option B (No Terminal — Download ZIP):**  
-   Click **`<> Code` -> `Download ZIP`** -> Extract -> Double-click **`BraveClean.bat`** -> Pick **`Recommended Clean`** -> Click **`Apply Selected to Brave`**.
+   Click **`<> Code` -> `Download ZIP`** -> Extract -> Double-click **`BraveClean.bat`** -> Pick **`Recommended Clean`** -> Click **`Apply Selected to Brave`**.  
+   *(If your PC blocks scripts/PowerShell, just double-click [`policies/windows/brave-clean.reg`](policies/windows/brave-clean.reg) directly — zero scripts needed!)*
+
+### 🔧 Windows CLI / Troubleshooting (If Scripts Are Blocked)
+If running PowerShell `.ps1` scripts directly gives *"running scripts is disabled on this system"*, prefix with `-ExecutionPolicy Bypass`:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\Invoke-BraveOrigin.ps1 -Preset Clean -DohProvider ControlD -Apply
+```
 
 ### 🐧 Linux & 🍎 macOS (Auto-Detects OS & Free Official Brave Origin)
 **Preview first (safe dry-run):**

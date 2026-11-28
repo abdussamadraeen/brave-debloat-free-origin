@@ -339,8 +339,15 @@ function Set-JsonNestedProperty {
     $curr = $Root
     for ($i = 0; $i -lt ($PathSegments.Count - 1); $i++) {
         $seg = $PathSegments[$i]
-        if ($null -eq $curr.PSObject.Properties[$seg]) {
-            $curr | Add-Member -NotePropertyName $seg -NotePropertyValue ([pscustomobject]@{})
+        $prop = $curr.PSObject.Properties[$seg]
+        if ($null -eq $prop -or $null -eq $prop.Value) {
+            $child = [pscustomobject]@{}
+            if ($null -eq $prop) {
+                $curr | Add-Member -NotePropertyName $seg -NotePropertyValue $child
+            }
+            else {
+                $prop.Value = $child
+            }
         }
         $curr = $curr.PSObject.Properties[$seg].Value
     }
@@ -353,27 +360,78 @@ function Set-JsonNestedProperty {
     }
 }
 
+function Get-JsonNestedProperty {
+    param(
+        [Parameter(Mandatory = $false)]$Root,
+        [Parameter(Mandatory = $true)][string[]]$PathSegments,
+        $Default = $null
+    )
+
+    $curr = $Root
+    foreach ($seg in $PathSegments) {
+        if ($null -eq $curr -or $null -eq $curr.PSObject) { return $Default }
+        $prop = $curr.PSObject.Properties[$seg]
+        if ($null -eq $prop) { return $Default }
+        $curr = $prop.Value
+    }
+    if ($null -eq $curr) { return $Default }
+    return $curr
+}
+
+function Resolve-BraveExePath {
+    $candidates = @(
+        (Join-Path $env:ProgramFiles 'BraveSoftware\Brave-Browser\Application\brave.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'BraveSoftware\Brave-Browser\Application\brave.exe'),
+        (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\Application\brave.exe')
+    )
+    foreach ($c in $candidates) {
+        if (-not [string]::IsNullOrWhiteSpace($c) -and (Test-Path -LiteralPath $c)) {
+            return $c
+        }
+    }
+    $cmd = Get-Command 'brave.exe' -ErrorAction SilentlyContinue
+    if ($null -ne $cmd) { return $cmd.Source }
+    return $null
+}
+
 function Get-BraveProfileHealth {
-    $userData = Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data'
-    $localStatePath = Join-Path $userData 'Local State'
-    $prefsPath = Join-Path $userData 'Default\Preferences'
+    param(
+        [string]$UserDataDir = (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data')
+    )
+
+    $localStatePath = Join-Path $UserDataDir 'Local State'
+    $prefsPath = Join-Path $UserDataDir 'Default\Preferences'
 
     $adblockOnly = $false
     $verticalTabs = $false
     $containers = $false
 
     if (Test-Path -LiteralPath $localStatePath) {
-        $ls = Get-Content -LiteralPath $localStatePath -Raw | ConvertFrom-Json
-        if ($null -ne $ls.brave -and $null -ne $ls.brave.shields -and $null -ne $ls.brave.shields.adblock_only_mode_enabled) {
-            $adblockOnly = [bool]$ls.brave.shields.adblock_only_mode_enabled
+        try {
+            $raw = Get-Content -LiteralPath $localStatePath -Raw
+            if (-not [string]::IsNullOrWhiteSpace($raw)) {
+                $ls = $raw | ConvertFrom-Json
+                $adblockOnly = [bool](Get-JsonNestedProperty -Root $ls -PathSegments @('brave', 'shields', 'adblock_only_mode_enabled') -Default $false)
+            }
+        }
+        catch {
+            $adblockOnly = $false
         }
     }
 
     if (Test-Path -LiteralPath $prefsPath) {
-        $prefs = Get-Content -LiteralPath $prefsPath -Raw | ConvertFrom-Json
-        $verticalTabs = ($null -ne $prefs.brave -and $null -ne $prefs.brave.tabs -and $prefs.brave.tabs.vertical_tabs_enabled -eq $true)
-        $containersProp = if ($null -ne $prefs.brave) { $prefs.brave.PSObject.Properties['containers'] } else { $null }
-        $containers = ($null -ne $containersProp -and $null -ne $containersProp.Value -and $containersProp.Value.enabled -eq $true)
+        try {
+            $raw = Get-Content -LiteralPath $prefsPath -Raw
+            if (-not [string]::IsNullOrWhiteSpace($raw)) {
+                $prefs = $raw | ConvertFrom-Json
+                $verticalTabs = [bool](Get-JsonNestedProperty -Root $prefs -PathSegments @('brave', 'tabs', 'vertical_tabs_enabled') -Default $false)
+                $containers = [bool](Get-JsonNestedProperty -Root $prefs -PathSegments @('brave', 'containers', 'enabled') -Default $false)
+            }
+        }
+        catch {
+            $verticalTabs = $false
+            $containers = $false
+        }
     }
 
     return [pscustomobject]@{
@@ -381,6 +439,7 @@ function Get-BraveProfileHealth {
         VerticalTabs    = $verticalTabs
         Containers      = $containers
         BraveRunning    = (Test-BraveRunning)
+        BraveInstalled  = ($null -ne (Resolve-BraveExePath))
     }
 }
 

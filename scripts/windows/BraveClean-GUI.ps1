@@ -603,9 +603,18 @@ $controls['BtnCopyFilters'].Add_Click({
     $controls['TxtLog'].Text = "[Copied] 3 verified Adblock/Paywall filter URLs copied to clipboard.`r`nPaste each URL in: brave://settings/shields/filters -> Add custom filter lists."
 })
 
-$controls['BtnOpenFilters'].Add_Click({ Start-Process 'brave.exe' 'brave://settings/shields/filters' -ErrorAction SilentlyContinue })
-$controls['BtnOpenContainers'].Add_Click({ Start-Process 'brave.exe' 'brave://settings/braveContent' -ErrorAction SilentlyContinue })
-$controls['BtnPolicyPage'].Add_Click({ Start-Process 'brave.exe' 'brave://policy' -ErrorAction SilentlyContinue })
+function Open-BraveInternalPage([string]$Url) {
+    $braveExe = Resolve-BraveExePath
+    if ($null -eq $braveExe) {
+        [System.Windows.MessageBox]::Show("Brave browser was not found on this PC. Install Brave first, or reopen it manually and navigate to: $Url", 'Brave Not Found', 'OK', 'Information') | Out-Null
+        return
+    }
+    Start-Process -FilePath $braveExe -ArgumentList $Url
+}
+
+$controls['BtnOpenFilters'].Add_Click({ Open-BraveInternalPage 'brave://settings/shields/filters' })
+$controls['BtnOpenContainers'].Add_Click({ Open-BraveInternalPage 'brave://settings/braveContent' })
+$controls['BtnPolicyPage'].Add_Click({ Open-BraveInternalPage 'brave://policy' })
 
 $controls['BtnPreview'].Add_Click({
     $selected = @($script:allPolicyRows | Where-Object { $_.IsEnabled })
