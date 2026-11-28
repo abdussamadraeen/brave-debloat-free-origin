@@ -1,42 +1,39 @@
-# Brave Settings & Privacy Trap Audit Checklist
+# Brave Settings & Privacy Trap Audit
 
-Verified against **Brave v1.100+ (Chromium 158)**. Review these common traps in `brave://settings` alongside applying the system policies.
-
----
-
-## 1. Critical Traps to Check First
-
-### CRITICAL: `Use Adblock-Only mode` (`brave://settings/shields`)
-If you toggle Brave Shields off several times, Brave prompts to enable **Adblock-Only mode** (`brave.shields.adblock_only_mode_enabled` in `Local State`).
-In Brave's engine (`ad_block_only_mode_policy_manager.cc`), enabling Adblock-Only mode injects **13 internal policies** (`POLICY_SOURCE_BRAVE`) that silently:
-- **Disable Fingerprinting Protection (Farbling)** (`DefaultBraveFingerprintingV2Setting = 1`)
-- **Allow Third-Party Cookies** (`BlockThirdPartyCookies = false`)
-- **Disable De-AMP, Debouncing, Tracking Query Parameter Stripping (`fbclid`, `gclid`), Global Privacy Control, and Language Fingerprint Reduction** (showing an enterprise/policy badge disabling those controls in `brave://settings/privacy`)
-- **Disable Referrer Capping** (`DefaultBraveReferrersSetting = 1`)
-- **Lock component filter lists to a stripped subset**, ignoring custom filter list toggles.
-
-**Fix:** Turn **OFF** `Use Adblock-Only mode` in `brave://settings/shields`, or run `Invoke-BraveOrigin.ps1 -FixAdblockOnlyMode -Apply` (or tick **Turn OFF Adblock-Only Mode** in `BraveClean.bat`) with Brave closed. If one site breaks, drop Shields **for that site only**.
-
-### HIGH: `WebRTC IP handling policy` (`brave://settings/privacy`)
-When left on **Default**, WebRTC STUN/ICE UDP requests expose your real IP / local LAN IP even behind a VPN or proxy.
-**Fix:** Enforced to `disable_non_proxied_udp` by our `Clean` and `Strict` modes.
-
-### HIGH: `Containers` (`brave://settings/braveContent`)
-Brave 1.92+ includes native tab **Containers**. Keeping Big Tech/social logins (Google/YouTube, Meta) in dedicated containers isolates their cookies and storage from Banking, Work, and everyday browsing inside the same window.
-
-### MEDIUM: Social Embeds (`brave://settings/shields`)
-Leaving **Allow Facebook logins and embedded posts** or **Allow X embedded tweets** enabled lets Meta/X load third-party tracking frames on unrelated blogs and news pages. Disable unless explicitly needed.
+Verified against Brave `1.100.59` (Chromium `158`). Check these settings alongside the system policies.
 
 ---
 
-## 2. Settings That Should Stay Clean / Preserved
+## 1. Common Privacy Traps
 
-| Section | Recommended State | Why |
+### Critical: `Use Adblock-Only mode` (`brave://settings/shields`)
+If you toggle Brave Shields off on several sites, Brave prompts to switch to **Adblock-Only mode** (`brave.shields.adblock_only_mode_enabled` in `Local State`). When enabled, Brave internally overrides privacy settings and turns off:
+- Fingerprinting protection (`DefaultBraveFingerprintingV2Setting = 1`)
+- Third-party cookie blocking (`BlockThirdPartyCookies = false`)
+- De-AMP, Debouncing, query-parameter stripping (`fbclid`, `gclid`), Global Privacy Control, and language fingerprint reduction
+- Referrer capping (`DefaultBraveReferrersSetting = 1`)
+
+**Fix:** Keep **Keep Adblock-Only mode turned OFF** checked in the GUI (default), or pass `-FixAdblockOnlyMode -Apply` with Brave closed. If one specific website breaks, disable Shields only on that site instead of globally.
+
+### High: `WebRTC IP handling policy` (`brave://settings/privacy`)
+Left on **Default**, WebRTC UDP/ICE checks can expose your real IP or local LAN address behind a VPN. `Clean` and `Strict` enforce `disable_non_proxied_udp`.
+
+### High: Tab Isolation (`brave://settings/braveContent`)
+Turn ON **Containers** to keep Big Tech or social logins isolated from banking and work tabs inside one window.
+
+### Medium: Social Login & Embeds (`brave://settings/shields`)
+Turn OFF **Allow Facebook logins and embedded posts** and **Allow X embedded tweets** so third-party embeds do not run trackers across unrelated websites.
+
+---
+
+## 2. Settings Left Intact or Managed Safely
+
+| Setting | State | Notes |
 |---|---|---|
-| **Brave Sync** | **Keep Enabled (if used)** | Hardcoding `SyncDisabled=1` forces devices off their Sync chain. Our presets preserve Sync. |
-| **Do Not Track (DNT)** | **OFF** | DNT is ignored by trackers and adds fingerprint entropy; `BraveGlobalPrivacyControlEnabled=1` (GPC) is the real enforceable signal. |
-| **Memory Saver** (`brave://settings/system`) | **ON** | Reclaims RAM from idle tabs (`HighEfficiencyModeEnabled=1`). |
-| **Block Microsoft Recall** (Windows) | **ON** | Stops Windows Recall from capturing screenshots of open Brave tabs. |
-| **Speedreader** | **User Choice** | Great distraction-free reader; keep enabled via `-KeepSpeedreader` if you use it daily. |
-| **Brave News** (`brave.today.opted_in`) | **Disabled via Policy** | Even if hidden on NTP, `opted_in` can remain set; `BraveNewsDisabled=1` stops it at the engine level. |
-| **Languages** | **Reduce Language ON** | `BraveReduceLanguageEnabled=1` ensures sites see only your primary language in `Accept-Language`. |
+| **Brave Sync** | Kept available | `SyncDisabled` is not set so existing Sync chains stay intact. |
+| **Do Not Track (DNT)** | OFF | Adds browser uniqueness without blocking trackers; `BraveGlobalPrivacyControlEnabled = 1` handles legal opt-out signals instead. |
+| **Memory Saver** (`brave://settings/system`) | ON (`HighEfficiencyModeEnabled = 1`) | Suspends inactive tabs to free RAM. |
+| **Microsoft Recall Protection** (Windows) | ON | Stops Recall snapshots of Brave tabs when using Windows Recall-enabled hardware. |
+| **Speedreader** | Optional (kept ON by default in GUI) | Disable in Quick Setup if you never use Reader view. |
+| **Brave News** | OFF (`BraveNewsDisabled = 1` + `brave.today.opted_in = false`) | Disabled at both policy and preference layers. |
+| **Language Fingerprinting** | ON (`BraveReduceLanguageEnabled = 1`) | Exposes only your primary language in `Accept-Language`. |

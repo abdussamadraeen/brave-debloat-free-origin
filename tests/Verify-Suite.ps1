@@ -1,10 +1,11 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Automated verification suite for BraveClean Enterprise.
+    Automated verification suite for BraveClean.
 .DESCRIPTION
     Validates schema integrity, PowerShell AST syntax, generated static policy artifacts,
-    CLI dry-runs (including legacy aliases), and headless WPF GUI construction.
+    CLI dry-runs (including legacy aliases), headless WPF GUI construction + CollectionView
+    filtering, and multi-profile Vertical Tabs / Adblock-Only JSON updates under StrictMode.
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $ManifestPath = Join-Path $RepoRoot 'config\policies.json'
 
-Write-Host '=== [1/5] Checking PowerShell AST syntax ===' -ForegroundColor Cyan
+Write-Host '=== [1/6] Checking PowerShell AST syntax ===' -ForegroundColor Cyan
 $psFiles = Get-ChildItem -LiteralPath $RepoRoot -Recurse -Filter '*.ps1'
 foreach ($f in $psFiles) {
     $tokens = $null
@@ -25,7 +26,7 @@ foreach ($f in $psFiles) {
     Write-Host "  [OK AST] $($f.Name)" -ForegroundColor Green
 }
 
-Write-Host '=== [2/5] Validating config/policies.json schema ===' -ForegroundColor Cyan
+Write-Host '=== [2/6] Validating config/policies.json schema ===' -ForegroundColor Cyan
 $manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
 if ([int]$manifest.schemaVersion -lt 2) { throw 'Expected schemaVersion >= 2' }
 
@@ -39,7 +40,7 @@ foreach ($pName in $manifest.policies.PSObject.Properties.Name) {
 }
 Write-Host "  [OK Schema] $(@($manifest.policies.PSObject.Properties).Count) policies validated" -ForegroundColor Green
 
-Write-Host '=== [3/5] Verifying static exports & encodings ===' -ForegroundColor Cyan
+Write-Host '=== [3/6] Verifying static exports & encodings ===' -ForegroundColor Cyan
 $cliPath = Join-Path $RepoRoot 'scripts\windows\Invoke-BraveOrigin.ps1'
 & $cliPath -ExportStatic | Out-Null
 
@@ -77,35 +78,59 @@ $plistKeyCount = @($plist.SelectNodes('/plist/dict/key')).Count
 if ($plistKeyCount -lt 30) { throw "Unexpected low key count in macOS plist: $plistKeyCount" }
 Write-Host "  [OK PLIST] com.brave.Browser.clean.plist ($plistKeyCount keys)" -ForegroundColor Green
 
-Write-Host '=== [4/5] Verifying CLI dry-runs & aliases ===' -ForegroundColor Cyan
+Write-Host '=== [4/6] Verifying CLI dry-runs & aliases ===' -ForegroundColor Cyan
 foreach ($p in @('Origin', 'Clean', 'Strict', 'OriginCore', 'Sovereign', 'Citadel')) {
     & $cliPath -Preset $p -DohProvider ControlD | Out-Null
     Write-Host "  [OK CLI] Preset $p dry-run passed" -ForegroundColor Green
 }
 & $cliPath -Status | Out-Null
 
-Write-Host '=== [5/5] Verifying WPF Enterprise GUI construction & search ===' -ForegroundColor Cyan
+Write-Host '=== [5/6] Verifying WPF GUI construction, defaults & virtualized search ===' -ForegroundColor Cyan
 $guiPath = Join-Path $RepoRoot 'scripts\windows\BraveClean-GUI.ps1'
 & $guiPath -HeadlessSelfTest
 
-Write-Host '=== [6/6] Verifying fresh/empty Brave profile edge cases under StrictMode ===' -ForegroundColor Cyan
+Write-Host '=== [6/6] Verifying multi-profile Vertical Tabs & StrictMode JSON edge cases ===' -ForegroundColor Cyan
 . (Join-Path $RepoRoot 'scripts\windows\BravePolicyCore.ps1')
 $tmpUserData = Join-Path $env:TEMP ("brave-test-profile-" + [guid]::NewGuid().ToString('N'))
+$tmpBackups = Join-Path $tmpUserData 'backups'
 try {
-    # Case A: Missing User Data folder entirely
     $hMissing = Get-BraveProfileHealth -UserDataDir $tmpUserData
     if ($hMissing.AdblockOnlyMode -or $hMissing.VerticalTabs -or $hMissing.Containers) {
         throw 'Expected false flags for missing profile directory'
     }
-    # Case B: Minimal {} Local State and Default/Preferences without brave keys
+
     New-Item -Path (Join-Path $tmpUserData 'Default') -ItemType Directory -Force | Out-Null
-    '{}' | Set-Content -LiteralPath (Join-Path $tmpUserData 'Local State') -Encoding UTF8
+    New-Item -Path (Join-Path $tmpUserData 'Profile 1') -ItemType Directory -Force | Out-Null
+    '{"brave":{"shields":{"adblock_only_mode_enabled":true}}}' | Set-Content -LiteralPath (Join-Path $tmpUserData 'Local State') -Encoding UTF8
     '{"brave":{"shields":{}}}' | Set-Content -LiteralPath (Join-Path $tmpUserData 'Default\Preferences') -Encoding UTF8
-    $hMinimal = Get-BraveProfileHealth -UserDataDir $tmpUserData
-    if ($hMinimal.AdblockOnlyMode -or $hMinimal.VerticalTabs -or $hMinimal.Containers) {
-        throw 'Expected false flags for minimal profile JSON'
+    '{}' | Set-Content -LiteralPath (Join-Path $tmpUserData 'Profile 1\Preferences') -Encoding UTF8
+
+    $hBefore = Get-BraveProfileHealth -UserDataDir $tmpUserData
+    if (-not $hBefore.AdblockOnlyMode -or $hBefore.VerticalTabs) {
+        throw 'Expected AdblockOnlyMode=true and VerticalTabs=false before fix'
     }
-    Write-Host '  [OK Edge Cases] Missing & minimal Brave profile JSON handled cleanly' -ForegroundColor Green
+
+    $msgs = Update-LocalBraveJsonFiles -BackupDir $tmpBackups -UserDataDir $tmpUserData -DisableAdblockOnly -CleanLayout -DoApply
+    if ($msgs.Count -lt 3) { throw 'Expected Local State + 2 profile updates' }
+
+    $hAfter = Get-BraveProfileHealth -UserDataDir $tmpUserData
+    if ($hAfter.AdblockOnlyMode -or -not $hAfter.VerticalTabs) {
+        throw 'Expected AdblockOnlyMode=false and VerticalTabs=true after fix'
+    }
+
+    foreach ($prof in @('Default', 'Profile 1')) {
+        $pObj = Get-Content -LiteralPath (Join-Path $tmpUserData "$prof\Preferences") -Raw | ConvertFrom-Json
+        if (-not $pObj.brave.tabs.vertical_tabs_enabled -or -not $pObj.brave.tabs.vertical_tabs_collapsed -or -not $pObj.brave.tabs.vertical_tabs_floating_enabled) {
+            throw "Vertical tabs keys not set properly in $prof"
+        }
+        if ($null -ne $pObj.brave.tabs.PSObject.Properties['vertical_tabs_expand_on_hover']) {
+            throw "Obsolete vertical_tabs_expand_on_hover key present in $prof"
+        }
+    }
+
+    $bakCount = @(Get-ChildItem -LiteralPath $tmpBackups -Filter '*.bak').Count
+    if ($bakCount -lt 3) { throw "Expected >= 3 backup files, got $bakCount" }
+    Write-Host "  [OK Multi-Profile & Vertical Tabs] Updated 2 profiles + Local State cleanly ($bakCount backups)" -ForegroundColor Green
 }
 finally {
     if (Test-Path -LiteralPath $tmpUserData) { Remove-Item -LiteralPath $tmpUserData -Recurse -Force -ErrorAction SilentlyContinue }

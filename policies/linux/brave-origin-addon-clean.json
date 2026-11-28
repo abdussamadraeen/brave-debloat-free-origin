@@ -3,6 +3,7 @@
     "BraveStatsPingEnabled":  false,
     "MetricsReportingEnabled":  false,
     "UrlKeyedAnonymizedDataCollectionEnabled":  false,
+    "AlternateErrorPagesEnabled":  false,
     "AccessibilityImageLabelsEnabled":  false,
     "PasswordLeakDetectionEnabled":  false,
     "BrowserSignin":  0,

@@ -36,6 +36,8 @@
     <false/>
     <key>UrlKeyedAnonymizedDataCollectionEnabled</key>
     <false/>
+    <key>AlternateErrorPagesEnabled</key>
+    <false/>
     <key>AccessibilityImageLabelsEnabled</key>
     <false/>
     <key>PasswordLeakDetectionEnabled</key>

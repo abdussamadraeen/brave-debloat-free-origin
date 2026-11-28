@@ -1,11 +1,11 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    CLI for BraveClean Enterprise (Brave Debloat & Free Brave Origin).
+    CLI for BraveClean (Brave Debloat & Free Brave Origin).
 .DESCRIPTION
-    Manages Brave Browser enterprise policies in HKLM:\SOFTWARE\Policies\BraveSoftware\Brave
-    using config/policies.json. Supports simple preset names (Origin, Clean, Strict) and
-    legacy aliases (OriginCore, Sovereign, Citadel). Runs in safe dry-run mode unless -Apply is given.
+    Manages Brave Browser system policies in HKLM:\SOFTWARE\Policies\BraveSoftware\Brave
+    using config/policies.json. Supports presets Origin, Clean, and Strict (plus legacy aliases).
+    Runs in safe dry-run mode unless -Apply is passed.
 #>
 [CmdletBinding()]
 param(
@@ -129,7 +129,7 @@ function Export-StaticPolicyArtifacts {
 
     $undoLines = New-Object System.Collections.Generic.List[string]
     [void]$undoLines.Add('Windows Registry Editor Version 5.00')
-    [void]$undoLines.Add('; Removes all policies managed by BraveClean Enterprise')
+    [void]$undoLines.Add('; Removes all policies managed by BraveClean')
     [void]$undoLines.Add('')
     [void]$undoLines.Add("[$regBase]")
     foreach ($pName in $Manifest.policies.PSObject.Properties.Name) {
@@ -181,7 +181,7 @@ if ($Status) {
     $hkcu = Get-CurrentRegistryPolicies -RegPath $manifest.windowsUserRegistryPath
     $health = Get-BraveProfileHealth
 
-    Write-Host "`n=== Brave Enterprise Policies (HKLM) ===" -ForegroundColor Cyan
+    Write-Host "`n=== Active Brave Policies (HKLM) ===" -ForegroundColor Cyan
     if ($hklm.Count -eq 0) { Write-Host "  (none set)" -ForegroundColor DarkGray }
     else {
         foreach ($k in $hklm.Keys) {
@@ -224,7 +224,7 @@ $canonicalPreset = Resolve-PresetCanonicalName -Manifest $manifest -PresetName $
 $policyMap = Resolve-PresetPolicyMap -Manifest $manifest -PresetName $canonicalPreset -TargetPlatform 'Windows' -ExcludePolicies $excluded.ToArray()
 Add-DohPolicies -PolicyMap $policyMap -Manifest $manifest -Provider $DohProvider -CustomUrl $CustomDohUrl
 
-Write-Host "`n=== BraveClean Enterprise ===" -ForegroundColor Cyan
+Write-Host "`n=== BraveClean ===" -ForegroundColor Cyan
 Write-Host ("Preset: {0} | DoH: {1} | Policies: {2} | Mode: {3}" -f $canonicalPreset, $DohProvider, $policyMap.Count, $(if ($Apply) { 'APPLY' } else { 'DRY-RUN (no changes written)' })) -ForegroundColor White
 
 $currentPolicies = Get-CurrentRegistryPolicies -RegPath $regPath

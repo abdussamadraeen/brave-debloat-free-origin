@@ -1,11 +1,10 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    BraveClean - Native Windows 11 Dark Fluent Policy & Privacy Manager.
+    BraveClean desktop console for Windows.
 .DESCRIPTION
-    Clean 2-pane desktop console (Sidebar Navigation + Focused Views) with native DWM
-    dark title bar, custom dark ComboBox/ScrollBar templates, plain-English toggles,
-    per-list filter copy helpers, backup browser, and safe dry-run previews.
+    Manages Brave system policies, encrypted DNS, Vertical Tabs, Adblock-Only fixes,
+    custom filter lists, and timestamped registry/profile backups.
 #>
 [CmdletBinding()]
 param(
@@ -24,7 +23,7 @@ $BackupDir = Join-Path $RepoRoot 'backups'
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
-# Enable native Windows 10/11 Immersive Dark Title Bar via dwmapi.dll
+# Enable native Windows 10/11 dark title bar via dwmapi.dll
 if (-not ('BraveCleanNative.DwmHelper' -as [type])) {
     Add-Type -Namespace 'BraveCleanNative' -Name 'DwmHelper' -MemberDefinition @'
         [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
@@ -42,7 +41,7 @@ function Enable-DarkTitleBar($WindowObj) {
         }
     }
     catch {
-        # Gracefully ignore on older builds or headless CI runners
+        # Safe fallback on older Windows builds or headless CI
     }
 }
 
@@ -53,7 +52,7 @@ $regPath = [string]$manifest.windowsRegistryPath
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="BraveClean"
-        Width="1060" Height="710" MinWidth="900" MinHeight="600"
+        Width="1060" Height="720" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal"
@@ -86,7 +85,7 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Setter>
         </Style>
 
-        <!-- Custom Dark ComboBox (No Windows 7 white dropdown box) -->
+        <!-- Custom Dark ComboBox -->
         <Style TargetType="ComboBox">
             <Setter Property="Foreground" Value="#F4F4F5"/>
             <Setter Property="Background" Value="#1C1C20"/>
@@ -167,8 +166,24 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Setter>
         </Style>
 
-        <!-- Custom Dark ListBoxItem (Backups Browser) -->
-        <Style TargetType="ListBoxItem">
+        <!-- Virtualized Rule Row Container (explicit key so Backups ListBox stays separate) -->
+        <Style x:Key="PolicyRowContainer" TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Custom Dark ListBoxItem for Backups Browser -->
+        <Style x:Key="BackupListItem" TargetType="ListBoxItem">
             <Setter Property="Foreground" Value="#D4D4D8"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="10,8"/>
@@ -194,19 +209,19 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Setter>
         </Style>
 
-        <!-- Clean Left Nav Item -->
+        <!-- Sidebar Navigation Item -->
         <Style x:Key="NavRadio" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#A1A1AA"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Medium"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Margin" Value="0,2"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="10,8">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="10,9">
                             <StackPanel Orientation="Horizontal">
-                                <Border x:Name="AccentBar" Width="3" Height="14" CornerRadius="1.5" Background="Transparent" Margin="0,0,9,0"/>
+                                <Border x:Name="AccentBar" Width="3" Height="15" CornerRadius="1.5" Background="Transparent" Margin="0,0,10,0"/>
                                 <ContentPresenter VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
@@ -216,7 +231,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                                 <Setter Property="Foreground" Value="#E4E4E7"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#27272A"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#25252A"/>
                                 <Setter TargetName="AccentBar" Property="Background" Value="#F97316"/>
                                 <Setter Property="Foreground" Value="#FAFAFA"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
@@ -227,7 +242,7 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Setter>
         </Style>
 
-        <!-- Clean Secondary / Primary Buttons -->
+        <!-- Secondary & Primary Buttons -->
         <Style x:Key="SubtleButton" TargetType="Button">
             <Setter Property="Background" Value="#222227"/>
             <Setter Property="Foreground" Value="#E4E4E7"/>
@@ -283,7 +298,7 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Setter>
         </Style>
 
-        <!-- Clean Windows 11 CheckBox -->
+        <!-- Clean Dark CheckBox -->
         <Style x:Key="CleanCheck" TargetType="CheckBox">
             <Setter Property="Foreground" Value="#E4E4E7"/>
             <Setter Property="FontSize" Value="12.5"/>
@@ -315,7 +330,7 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Setter>
         </Style>
 
-        <!-- Crisp Fluent Toggle Switch -->
+        <!-- Fluent Toggle Switch -->
         <Style x:Key="FluentToggle" TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -378,12 +393,12 @@ $regPath = [string]$manifest.windowsRegistryPath
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Left Navigation Rail -->
+            <!-- Left Navigation Sidebar -->
             <Border Grid.Column="0" Background="#151518" BorderBrush="#242429" BorderThickness="0,0,1,0" Padding="14,18">
                 <DockPanel LastChildFill="False">
                     <StackPanel DockPanel.Dock="Top">
                         <TextBlock Text="BraveClean" FontSize="17" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                        <TextBlock Text="Brave Policy &amp; Origin Console" FontSize="11.5" Foreground="#71717A" Margin="0,2,0,18"/>
+                        <TextBlock Text="Brave Policy &amp; Privacy Setup" FontSize="11.5" Foreground="#71717A" Margin="0,2,0,18"/>
 
                         <RadioButton x:Name="NavOverview" Content="Quick Setup" Style="{StaticResource NavRadio}" IsChecked="True"/>
                         <RadioButton x:Name="NavRules" Content="All Rules" Style="{StaticResource NavRadio}"/>
@@ -392,7 +407,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                         <RadioButton x:Name="NavLog" Content="Activity Log" Style="{StaticResource NavRadio}"/>
                     </StackPanel>
 
-                    <!-- Calm Environment Info at Bottom of Sidebar -->
+                    <!-- Environment Status -->
                     <StackPanel DockPanel.Dock="Bottom">
                         <Separator Background="#242429" Margin="0,0,0,12"/>
                         <Grid Margin="2,0,2,6">
@@ -401,11 +416,11 @@ $regPath = [string]$manifest.windowsRegistryPath
                                     Background="Transparent" BorderThickness="0" Foreground="#F97316" FontSize="11.5" FontWeight="SemiBold" Cursor="Hand"/>
                         </Grid>
                         <Grid Margin="2,0,2,6">
-                            <TextBlock x:Name="TxtBraveSide" Text="Brave Closed" FontSize="11.5" Foreground="#A1A1AA" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtBraveSide" Text="Brave closed" FontSize="11.5" Foreground="#A1A1AA" VerticalAlignment="Center"/>
                             <Button x:Name="BtnCloseBrave" Content="Close" HorizontalAlignment="Right" Visibility="Collapsed"
                                     Background="Transparent" BorderThickness="0" Foreground="#F97316" FontSize="11.5" FontWeight="SemiBold" Cursor="Hand"/>
                         </Grid>
-                        <TextBlock x:Name="TxtShieldsSide" Text="Standard Shields" FontSize="11.5" Foreground="#71717A" Margin="2,0,2,0"/>
+                        <TextBlock x:Name="TxtShieldsSide" Text="Standard Shields active" FontSize="11.5" Foreground="#71717A" Margin="2,0,2,0"/>
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -416,7 +431,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                 <ScrollViewer x:Name="ViewOverview" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="Quick Setup" FontSize="22" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                        <TextBlock Text="Choose how clean you want Brave to be. All changes use official Group Policies and back up automatically."
+                        <TextBlock Text="Choose how clean you want Brave to be. Rules apply via native Group Policies with automatic backups."
                                    FontSize="12.5" Foreground="#A1A1AA" Margin="0,4,0,20"/>
 
                         <TextBlock Text="Preset mode" FontSize="13" FontWeight="SemiBold" Foreground="#E4E4E7" Margin="0,0,0,8"/>
@@ -433,7 +448,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                                 <StackPanel>
                                     <Grid>
                                         <TextBlock Text="Origin" FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                                        <TextBlock Text="16 rules" FontSize="11.5" Foreground="#71717A" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtOriginCount" Text="" FontSize="11.5" Foreground="#71717A" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
                                     <TextBlock Text="Free Brave Origin parity. Removes AI, Crypto Wallet, Rewards, VPN, News, and Telemetry."
                                                TextWrapping="Wrap" FontSize="12" Foreground="#A1A1AA" Margin="0,6,0,0" LineHeight="17"/>
@@ -444,7 +459,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                                 <StackPanel>
                                     <Grid>
                                         <TextBlock Text="Clean · Recommended" FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                                        <TextBlock Text="48 rules" FontSize="11.5" Foreground="#F97316" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtCleanCount" Text="" FontSize="11.5" Foreground="#F97316" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
                                     <TextBlock Text="Origin + locks Shields &amp; anti-fingerprinting on, blocks WebRTC IP leaks and malware extensions."
                                                TextWrapping="Wrap" FontSize="12" Foreground="#D4D4D8" Margin="0,6,0,0" LineHeight="17"/>
@@ -455,9 +470,9 @@ $regPath = [string]$manifest.windowsRegistryPath
                                 <StackPanel>
                                     <Grid>
                                         <TextBlock Text="Strict" FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                                        <TextBlock Text="65 rules" FontSize="11.5" Foreground="#71717A" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtStrictCount" Text="" FontSize="11.5" Foreground="#71717A" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                     </Grid>
-                                    <TextBlock Text="Adds V8 no-JIT exploit shield (keeps WebAssembly), strict HTTPS, ACG, and hardware blocks."
+                                    <TextBlock Text="Adds V8 no-JIT exploit protection (keeps WebAssembly), strict HTTPS, ACG, full URLs, and hardware blocks."
                                                TextWrapping="Wrap" FontSize="12" Foreground="#A1A1AA" Margin="0,6,0,0" LineHeight="17"/>
                                 </StackPanel>
                             </RadioButton>
@@ -485,21 +500,21 @@ $regPath = [string]$manifest.windowsRegistryPath
 
                         <Border Background="#18181B" BorderBrush="#27272A" BorderThickness="1" CornerRadius="8" Padding="16,14">
                             <StackPanel>
-                                <TextBlock Text="Exceptions &amp; Profile Fixes" FontSize="13.5" FontWeight="SemiBold" Foreground="#FAFAFA" Margin="0,0,0,6"/>
+                                <TextBlock Text="Layout &amp; Profile Defaults" FontSize="13.5" FontWeight="SemiBold" Foreground="#FAFAFA" Margin="0,0,0,6"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
+                                        <CheckBox x:Name="ChkCleanLayout" Content="Enable Vertical Tabs &amp; clean New Tab layout" Style="{StaticResource CleanCheck}" IsChecked="True"/>
+                                        <CheckBox x:Name="ChkFixAdblockOnly" Content="Keep Adblock-Only mode turned OFF" Style="{StaticResource CleanCheck}" IsChecked="True"/>
                                         <CheckBox x:Name="ChkKeepSpeedreader" Content="Keep Speedreader (Reader mode)" Style="{StaticResource CleanCheck}" IsChecked="True"/>
-                                        <CheckBox x:Name="ChkKeepWayback" Content="Keep Wayback Machine 404 prompts" Style="{StaticResource CleanCheck}" IsChecked="True"/>
-                                        <CheckBox x:Name="ChkKeepTor" Content="Keep Private Window with Tor" Style="{StaticResource CleanCheck}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
+                                        <CheckBox x:Name="ChkKeepWayback" Content="Keep Wayback Machine 404 prompts" Style="{StaticResource CleanCheck}" IsChecked="True"/>
+                                        <CheckBox x:Name="ChkKeepTor" Content="Keep Private Window with Tor" Style="{StaticResource CleanCheck}"/>
                                         <CheckBox x:Name="ChkAllowLna" Content="Allow public sites to access localhost/LAN" Style="{StaticResource CleanCheck}"/>
-                                        <CheckBox x:Name="ChkFixAdblockOnly" Content="Turn off Adblock-Only mode (close Brave)" Style="{StaticResource CleanCheck}"/>
-                                        <CheckBox x:Name="ChkCleanLayout" Content="Apply clean vertical tabs &amp; New Tab layout" Style="{StaticResource CleanCheck}"/>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
@@ -507,7 +522,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- VIEW 2: ALL RULES -->
+                <!-- VIEW 2: ALL RULES (Virtualized ListBox — instant scroll & toggle) -->
                 <Grid x:Name="ViewRules" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -554,40 +569,45 @@ $regPath = [string]$manifest.windowsRegistryPath
                     </Grid>
 
                     <Border Grid.Row="2" Background="#18181B" BorderBrush="#27272A" BorderThickness="1" CornerRadius="8">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="ListPolicies">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="#242429" BorderThickness="0,0,0,1" Padding="16,12">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
+                        <ListBox x:Name="ListPolicies" Background="Transparent" BorderThickness="0" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.CanContentScroll="True"
+                                 VirtualizingStackPanel.IsVirtualizing="True"
+                                 VirtualizingStackPanel.VirtualizationMode="Recycling"
+                                 VirtualizingPanel.ScrollUnit="Pixel"
+                                 ItemContainerStyle="{StaticResource PolicyRowContainer}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="#242429" BorderThickness="0,0,0,1" Padding="16,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
 
-                                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Medium" Foreground="#FAFAFA"/>
-                                                        <TextBlock Text="{Binding RiskText}" FontSize="11.5" Foreground="{Binding RiskColor}"
-                                                                   Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding RiskVisibility}"/>
-                                                        <TextBlock Text="{Binding Name}" FontSize="11" FontFamily="Consolas" Foreground="#52525B"
-                                                                   Margin="10,0,0,0" VerticalAlignment="Center"/>
-                                                    </StackPanel>
-                                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Medium" Foreground="#FAFAFA"/>
+                                                    <TextBlock Text="{Binding RiskText}" FontSize="11.5" Foreground="{Binding RiskColor}"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding RiskVisibility}"/>
+                                                    <TextBlock Text="{Binding Name}" FontSize="11" FontFamily="Consolas" Foreground="#52525B"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center"/>
                                                 </StackPanel>
+                                                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                            </StackPanel>
 
-                                                <TextBlock Grid.Column="1" Text="Applied" FontSize="11.5" FontWeight="Medium" Foreground="#4ADE80"
-                                                           VerticalAlignment="Center" Margin="0,0,14,0" Visibility="{Binding AppliedVisibility}"/>
+                                            <TextBlock Grid.Column="1" Text="Applied" FontSize="11.5" FontWeight="Medium" Foreground="#4ADE80"
+                                                       VerticalAlignment="Center" Margin="0,0,14,0" Visibility="{Binding AppliedVisibility}"/>
 
-                                                <CheckBox Grid.Column="2" Style="{StaticResource FluentToggle}"
-                                                          IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
+                                            <CheckBox Grid.Column="2" Style="{StaticResource FluentToggle}"
+                                                      IsChecked="{Binding IsEnabled, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                     </Border>
                 </Grid>
 
@@ -595,7 +615,7 @@ $regPath = [string]$manifest.windowsRegistryPath
                 <ScrollViewer x:Name="ViewFilters" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="Filters &amp; Browser Settings" FontSize="22" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                        <TextBlock Text="Paste these curated filter lists in Brave Shields to block remaining ads, CNAME trackers, malware domains, and soft paywalls."
+                        <TextBlock Text="Paste these verified filter lists in Brave Shields to block remaining ads, CNAME trackers, malware domains, and paywall overlays."
                                    FontSize="12.5" Foreground="#A1A1AA" Margin="0,4,0,20" TextWrapping="Wrap"/>
 
                         <Border Background="#18181B" BorderBrush="#27272A" BorderThickness="1" CornerRadius="8" Margin="0,0,0,16">
@@ -639,10 +659,10 @@ $regPath = [string]$manifest.windowsRegistryPath
 
                         <Border Background="#18181B" BorderBrush="#27272A" BorderThickness="1" CornerRadius="8" Padding="16,14">
                             <StackPanel>
-                                <TextBlock Text="Recommended Brave Built-In Toggles" FontSize="13.5" FontWeight="SemiBold" Foreground="#FAFAFA" Margin="0,0,0,6"/>
+                                <TextBlock Text="Recommended In-Browser Checks" FontSize="13.5" FontWeight="SemiBold" Foreground="#FAFAFA" Margin="0,0,0,6"/>
                                 <TextBlock Text="1. Set Trackers &amp; ads blocking to Aggressive (brave://settings/shields)." FontSize="12" Foreground="#A1A1AA" Margin="0,2"/>
-                                <TextBlock Text="2. Keep Use Adblock-Only mode turned OFF so Shields privacy layers stay active." FontSize="12" Foreground="#A1A1AA" Margin="0,2"/>
-                                <TextBlock Text="3. Turn ON Containers (brave://settings/braveContent) to isolate Google/Social tabs from Banking &amp; Work." FontSize="12" Foreground="#A1A1AA" Margin="0,2"/>
+                                <TextBlock Text="2. Confirm Use Adblock-Only mode is OFF so Shields privacy layers stay active." FontSize="12" Foreground="#A1A1AA" Margin="0,2"/>
+                                <TextBlock Text="3. Enable Containers (brave://settings/braveContent) to isolate Google/Social tabs from Banking &amp; Work." FontSize="12" Foreground="#A1A1AA" Margin="0,2"/>
                                 <TextBlock Text="4. Optional: install uBlock Origin (Manifest V2) natively via brave://settings/extensions/v2." FontSize="12" Foreground="#A1A1AA" Margin="0,2"/>
                             </StackPanel>
                         </Border>
@@ -667,7 +687,8 @@ $regPath = [string]$manifest.windowsRegistryPath
                         <Grid>
                             <TextBlock x:Name="TxtNoBackups" Text="No backups found yet. Applying changes will create your first snapshot automatically."
                                        Foreground="#71717A" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-                            <ListBox x:Name="ListBackups" Background="Transparent" BorderThickness="0" Foreground="#E4E4E7" FontSize="12.5"/>
+                            <ListBox x:Name="ListBackups" Background="Transparent" BorderThickness="0" Foreground="#E4E4E7" FontSize="12.5"
+                                     ItemContainerStyle="{StaticResource BackupListItem}"/>
                         </Grid>
                     </Border>
 
@@ -687,7 +708,7 @@ $regPath = [string]$manifest.windowsRegistryPath
 
                     <StackPanel Grid.Row="0" Margin="0,0,0,14">
                         <TextBlock Text="Activity Log" FontSize="22" FontWeight="SemiBold" Foreground="#FAFAFA"/>
-                        <TextBlock Text="Detailed dry-run previews and policy writes for troubleshooting." FontSize="12.5" Foreground="#A1A1AA" Margin="0,4,0,0"/>
+                        <TextBlock Text="Dry-run previews and applied policy changes." FontSize="12.5" Foreground="#A1A1AA" Margin="0,4,0,0"/>
                     </StackPanel>
 
                     <Border Grid.Row="1" Background="#18181B" BorderBrush="#27272A" BorderThickness="1" CornerRadius="8" Padding="12">
@@ -702,7 +723,7 @@ $regPath = [string]$manifest.windowsRegistryPath
             </Grid>
         </Grid>
 
-        <!-- Persistent Calm Footer Bar -->
+        <!-- Footer Bar -->
         <Border Grid.Row="1" Background="#151518" BorderBrush="#242429" BorderThickness="0,1,0,0" Padding="24,12">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -735,6 +756,7 @@ foreach ($name in @(
     'TxtAdminSide', 'BtnElevate', 'TxtBraveSide', 'BtnCloseBrave', 'TxtShieldsSide',
     'ViewOverview', 'ViewRules', 'ViewFilters', 'ViewBackups', 'ViewLog',
     'RadioOrigin', 'RadioClean', 'RadioStrict',
+    'TxtOriginCount', 'TxtCleanCount', 'TxtStrictCount',
     'CmbDoh', 'ChkKeepSpeedreader', 'ChkKeepWayback', 'ChkKeepTor', 'ChkAllowLna',
     'ChkFixAdblockOnly', 'ChkCleanLayout',
     'SearchHint', 'TxtSearch', 'CmbCategory', 'TxtSelectedCount', 'ListPolicies',
@@ -747,13 +769,43 @@ foreach ($name in @(
     if ($null -eq $controls[$name]) { throw "XAML control missing: $name" }
 }
 
+# Dynamic preset rule counts straight from config/policies.json (zero UI drift)
+$controls['TxtOriginCount'].Text = "$((Resolve-PresetPolicyMap -Manifest $manifest -PresetName 'Origin' -TargetPlatform 'Windows').Count) rules"
+$controls['TxtCleanCount'].Text  = "$((Resolve-PresetPolicyMap -Manifest $manifest -PresetName 'Clean'  -TargetPlatform 'Windows').Count) rules"
+$controls['TxtStrictCount'].Text = "$((Resolve-PresetPolicyMap -Manifest $manifest -PresetName 'Strict' -TargetPlatform 'Windows').Count) rules"
+
 $script:currentPreset = 'Clean'
 $script:allPolicyRows = New-Object System.Collections.ObjectModel.ObservableCollection[object]
+$script:policyView = [System.Windows.Data.CollectionViewSource]::GetDefaultView($script:allPolicyRows)
+$script:searchQuery = ''
+$script:selectedCategory = 'All Categories'
 $script:brushConverter = New-Object System.Windows.Media.BrushConverter
 $script:backupMap = @{}
 
+$script:policyView.Filter = [Predicate[object]]{
+    param($row)
+    if ($script:selectedCategory -ne 'All Categories' -and $row.Category -ne $script:selectedCategory) { return $false }
+    if ($script:searchQuery -ne '') {
+        if (-not $row.SearchIndex.Contains($script:searchQuery)) { return $false }
+    }
+    return $true
+}
+$controls['ListPolicies'].ItemsSource = $script:policyView
+
 function ConvertTo-Brush([string]$Hex) {
     return $script:brushConverter.ConvertFromString($Hex)
+}
+
+function Test-PolicyValueMatch {
+    param($CurrentVal, $TargetVal, [string]$Type)
+    if ($null -eq $CurrentVal) { return $false }
+    if ($Type -eq 'List') {
+        $a = @($CurrentVal | ForEach-Object { [string]$_ }) -join "`n"
+        $b = @($TargetVal  | ForEach-Object { [string]$_ }) -join "`n"
+        return ($a -ceq $b)
+    }
+    if ($Type -eq 'String') { return ([string]$CurrentVal -ceq [string]$TargetVal) }
+    return ([int]$CurrentVal -eq [int]$TargetVal)
 }
 
 function Switch-ActiveView([string]$ViewKey) {
@@ -801,7 +853,7 @@ function Update-HeaderHealth {
     }
 
     if ($health.AdblockOnlyMode) {
-        $controls['TxtShieldsSide'].Text = 'Adblock-Only mode is ON (weakened)'
+        $controls['TxtShieldsSide'].Text = 'Adblock-Only mode is ON'
         $controls['TxtShieldsSide'].Foreground = ConvertTo-Brush '#F87171'
         $controls['ChkFixAdblockOnly'].IsChecked = $true
     }
@@ -818,12 +870,8 @@ function Refresh-BackupList {
         $controls['TxtNoBackups'].Visibility = 'Visible'
         return
     }
-    $files = @(Get-ChildItem -LiteralPath $BackupDir -Filter 'brave-policy-backup-*.json' | Sort-Object LastWriteTime -Descending)
-    if ($files.Count -eq 0) {
-        $controls['TxtNoBackups'].Visibility = 'Visible'
-        return
-    }
-    $controls['TxtNoBackups'].Visibility = 'Collapsed'
+    $files = Get-ChildItem -LiteralPath $BackupDir -Filter 'brave-policy-backup-*.json' | Sort-Object LastWriteTime -Descending
+    $controls['TxtNoBackups'].Visibility = if (@($files).Count -eq 0) { 'Visible' } else { 'Collapsed' }
     foreach ($f in $files) {
         $label = "$($f.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))  —  $($f.Name)"
         [void]$controls['ListBackups'].Items.Add($label)
@@ -834,10 +882,24 @@ function Refresh-BackupList {
     }
 }
 
-function Update-FooterSummary {
-    $enabledCount = @($script:allPolicyRows | Where-Object { $_.IsEnabled }).Count
-    $activeCount = @($script:allPolicyRows | Where-Object { $_.IsApplied }).Count
-    $controls['TxtFooterStatus'].Text = "$($script:currentPreset) preset  ·  $enabledCount selected  ·  $activeCount currently applied in system"
+function Update-RuleCounters {
+    $enabledCount = 0
+    $activeCount = 0
+    foreach ($r in $script:allPolicyRows) {
+        if ($r.IsEnabled) { $enabledCount++ }
+        if ($r.IsApplied) { $activeCount++ }
+    }
+    $shownCount = $controls['ListPolicies'].Items.Count
+    $controls['TxtSelectedCount'].Text = "$enabledCount enabled ($shownCount shown)"
+    $controls['TxtFooterStatus'].Text = "$($script:currentPreset) preset  ·  $enabledCount selected  ·  $activeCount currently applied"
+}
+
+function Update-FilteredView {
+    $script:searchQuery = $controls['TxtSearch'].Text.Trim().ToLowerInvariant()
+    $catItem = $controls['CmbCategory'].SelectedItem
+    $script:selectedCategory = if ($null -ne $catItem) { [string]$catItem.Content } else { 'All Categories' }
+    $script:policyView.Refresh()
+    Update-RuleCounters
 }
 
 function Rebuild-PolicyRows {
@@ -858,8 +920,8 @@ function Rebuild-PolicyRows {
         if ($def.platforms -notcontains 'Windows') { continue }
         $winVal = ConvertTo-PlatformValue -Definition $def -TargetPlatform 'Windows'
         $checked = $selectedMap.Contains($pName)
-        $valJson = ConvertTo-Json -InputObject $winVal -Compress
-        $isActive = ($currentReg.Contains($pName) -and ((ConvertTo-Json -InputObject $currentReg[$pName] -Compress) -eq $valJson))
+        $hasKey = $currentReg.Contains($pName)
+        $isActive = ($hasKey -and (Test-PolicyValueMatch -CurrentVal $currentReg[$pName] -TargetVal $winVal -Type ([string]$def.type)))
         $risk = [string]$def.risk
 
         [void]$script:allPolicyRows.Add([pscustomobject]@{
@@ -875,14 +937,15 @@ function Rebuild-PolicyRows {
             RiskVisibility    = if ($risk -eq 'Safe') { 'Collapsed' } else { 'Visible' }
             RiskText          = "· $risk"
             RiskColor         = if ($risk -eq 'Strict') { '#F87171' } else { '#FBBF24' }
+            SearchIndex       = "$($def.title) $($def.description) $pName $($def.category)".ToLowerInvariant()
         })
     }
 
     foreach ($dohKey in @('DnsOverHttpsMode', 'DnsOverHttpsTemplates')) {
         if ($selectedMap.Contains($dohKey)) {
             $e = $selectedMap[$dohKey]
-            $valJson = ConvertTo-Json -InputObject $e.Value -Compress
-            $isActive = ($currentReg.Contains($dohKey) -and ((ConvertTo-Json -InputObject $currentReg[$dohKey] -Compress) -eq $valJson))
+            $hasKey = $currentReg.Contains($dohKey)
+            $isActive = ($hasKey -and (Test-PolicyValueMatch -CurrentVal $currentReg[$dohKey] -TargetVal $e.Value -Type $e.Type))
             [void]$script:allPolicyRows.Add([pscustomobject]@{
                 Name              = $dohKey
                 Title             = $e.Title
@@ -896,39 +959,24 @@ function Rebuild-PolicyRows {
                 RiskVisibility    = 'Collapsed'
                 RiskText          = ''
                 RiskColor         = '#A1A1AA'
+                SearchIndex       = "$($e.Title) $($e.Description) $dohKey $($e.Category)".ToLowerInvariant()
             })
         }
     }
 
     Update-FilteredView
     Update-HeaderHealth
-    Update-FooterSummary
 }
 
-function Update-FilteredView {
-    $q = $controls['TxtSearch'].Text.Trim().ToLowerInvariant()
-    $controls['SearchHint'].Visibility = if ([string]::IsNullOrEmpty($controls['TxtSearch'].Text)) { 'Visible' } else { 'Collapsed' }
+# Debounced search timer prevents UI lag when typing fast
+$script:searchTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:searchTimer.Interval = [TimeSpan]::FromMilliseconds(75)
+$script:searchTimer.Add_Tick({
+    $script:searchTimer.Stop()
+    Update-FilteredView
+})
 
-    $catItem = $controls['CmbCategory'].SelectedItem
-    $cat = if ($null -ne $catItem) { [string]$catItem.Content } else { 'All Categories' }
-
-    $filtered = New-Object System.Collections.Generic.List[object]
-    $enabledTotal = 0
-    foreach ($row in $script:allPolicyRows) {
-        if ($row.IsEnabled) { $enabledTotal++ }
-        if ($cat -ne 'All Categories' -and $row.Category -ne $cat) { continue }
-        if ($q -ne '') {
-            $hay = "$($row.Title) $($row.Description) $($row.Name) $($row.Category)".ToLowerInvariant()
-            if (-not $hay.Contains($q)) { continue }
-        }
-        [void]$filtered.Add($row)
-    }
-
-    $controls['ListPolicies'].ItemsSource = $filtered
-    $controls['TxtSelectedCount'].Text = "$enabledTotal enabled ($($filtered.Count) shown)"
-}
-
-# Wire Preset & Filter controls
+# Wire controls cleanly without rebuilding ItemsSource on toggles
 $controls['RadioOrigin'].Add_Checked({ $script:currentPreset = 'Origin'; Rebuild-PolicyRows })
 $controls['RadioClean'].Add_Checked({ $script:currentPreset = 'Clean'; Rebuild-PolicyRows })
 $controls['RadioStrict'].Add_Checked({ $script:currentPreset = 'Strict'; Rebuild-PolicyRows })
@@ -939,28 +987,48 @@ $controls['ChkKeepWayback'].Add_Click({ Rebuild-PolicyRows })
 $controls['ChkKeepTor'].Add_Click({ Rebuild-PolicyRows })
 $controls['ChkAllowLna'].Add_Click({ Rebuild-PolicyRows })
 
-$controls['TxtSearch'].Add_TextChanged({ Update-FilteredView })
+$controls['TxtSearch'].Add_TextChanged({
+    $controls['SearchHint'].Visibility = if ([string]::IsNullOrEmpty($controls['TxtSearch'].Text)) { 'Visible' } else { 'Collapsed' }
+    $script:searchTimer.Stop()
+    $script:searchTimer.Start()
+})
 $controls['CmbCategory'].Add_SelectionChanged({ if ($script:allPolicyRows.Count -gt 0) { Update-FilteredView } })
 $controls['ListPolicies'].AddHandler(
     [System.Windows.Controls.Primitives.ToggleButton]::CheckedEvent,
-    [System.Windows.RoutedEventHandler]{ Update-FilteredView; Update-FooterSummary }
+    [System.Windows.RoutedEventHandler]{ Update-RuleCounters }
 )
 $controls['ListPolicies'].AddHandler(
     [System.Windows.Controls.Primitives.ToggleButton]::UncheckedEvent,
-    [System.Windows.RoutedEventHandler]{ Update-FilteredView; Update-FooterSummary }
+    [System.Windows.RoutedEventHandler]{ Update-RuleCounters }
 )
+
+function Close-BraveProcesses {
+    Get-Process -Name 'brave' -ErrorAction SilentlyContinue | ForEach-Object { [void]$_.CloseMainWindow() }
+    for ($i = 0; $i -lt 10; $i++) {
+        if (-not (Test-BraveRunning)) { break }
+        Start-Sleep -Milliseconds 150
+    }
+    if (Test-BraveRunning) {
+        Get-Process -Name 'brave' -ErrorAction SilentlyContinue | Stop-Process -Force
+        Start-Sleep -Milliseconds 250
+    }
+    Update-HeaderHealth
+}
 
 $controls['BtnElevate'].Add_Click({
     $exe = (Get-Process -Id $PID).Path
     $argLine = "-STA -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    Start-Process -FilePath $exe -ArgumentList $argLine -Verb RunAs
-    $window.Close()
+    try {
+        Start-Process -FilePath $exe -ArgumentList $argLine -Verb RunAs
+        $window.Close()
+    }
+    catch {
+        # User declined UAC prompt; stay cleanly in preview mode
+    }
 })
 
 $controls['BtnCloseBrave'].Add_Click({
-    Get-Process -Name 'brave' -ErrorAction SilentlyContinue | Stop-Process -Force
-    Start-Sleep -Milliseconds 400
-    Update-HeaderHealth
+    Close-BraveProcesses
     $controls['TxtLog'].Text = 'Closed Brave processes cleanly.'
     $controls['TxtFooterStatus'].Text = 'Brave closed cleanly. Ready to apply.'
 })
@@ -1018,9 +1086,9 @@ $controls['BtnPreview'].Add_Click({
     [void]$lines.Add('----------------------------------------------------------------')
     $pending = 0
     foreach ($entry in $selected) {
-        $v = ConvertTo-Json -InputObject $entry.Value -Compress
-        $match = ($curr.Contains($entry.Name) -and ((ConvertTo-Json -InputObject $curr[$entry.Name] -Compress) -eq $v))
+        $match = ($curr.Contains($entry.Name) -and (Test-PolicyValueMatch -CurrentVal $curr[$entry.Name] -TargetVal $entry.Value -Type $entry.Type))
         if (-not $match) { $pending++ }
+        $v = ConvertTo-Json -InputObject $entry.Value -Compress
         [void]$lines.Add("$(if ($match) { '[APPLIED]  ' } else { '[WILL SET] ' }) $($entry.Title) ($($entry.Name) = $v)")
     }
     $controls['TxtLog'].Text = ($lines -join "`r`n")
@@ -1029,8 +1097,35 @@ $controls['BtnPreview'].Add_Click({
 })
 
 $controls['BtnApply'].Add_Click({
+    if (-not (Test-IsAdmin)) {
+        $ans = [System.Windows.MessageBox]::Show(
+            'Administrator rights are needed to write Brave system policies. Restart BraveClean as Administrator?',
+            'Administrator Required', 'YesNo', 'Question'
+        )
+        if ($ans -eq [System.Windows.MessageBoxResult]::Yes) {
+            $controls['BtnElevate'].RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+        }
+        return
+    }
+
+    $wantJsonUpdate = ([bool]$controls['ChkFixAdblockOnly'].IsChecked -or [bool]$controls['ChkCleanLayout'].IsChecked)
+    $applyJsonNow = $wantJsonUpdate
+
+    if ($wantJsonUpdate -and (Test-BraveRunning)) {
+        $ans = [System.Windows.MessageBox]::Show(
+            "Brave is currently running. Close Brave now so Vertical Tabs and profile fixes can apply cleanly?`n`nYes = Close Brave and apply everything`nNo = Apply system policies only`nCancel = Do nothing",
+            'Close Brave', 'YesNoCancel', 'Question'
+        )
+        if ($ans -eq [System.Windows.MessageBoxResult]::Cancel) { return }
+        if ($ans -eq [System.Windows.MessageBoxResult]::Yes) {
+            Close-BraveProcesses
+        }
+        else {
+            $applyJsonNow = $false
+        }
+    }
+
     try {
-        Assert-AdminForWrite
         $selected = @($script:allPolicyRows | Where-Object { $_.IsEnabled })
         $backup = Save-RegistryBackup -RegPath $regPath -BackupDir $BackupDir -ManagedPolicyNames ($selected | ForEach-Object { $_.Name })
         $lines = New-Object System.Collections.Generic.List[string]
@@ -1039,14 +1134,19 @@ $controls['BtnApply'].Add_Click({
             Set-RegistryPolicyValue -RegPath $regPath -PolicyDef $entry
             [void]$lines.Add("[APPLIED] $($entry.Title) ($($entry.Name))")
         }
-        $jsonMsgs = Update-LocalBraveJsonFiles -BackupDir $BackupDir -DisableAdblockOnly:([bool]$controls['ChkFixAdblockOnly'].IsChecked) -CleanLayout:([bool]$controls['ChkCleanLayout'].IsChecked) -DoApply
-        foreach ($m in $jsonMsgs) { [void]$lines.Add($m) }
+        if ($applyJsonNow) {
+            $jsonMsgs = Update-LocalBraveJsonFiles -BackupDir $BackupDir -DisableAdblockOnly:([bool]$controls['ChkFixAdblockOnly'].IsChecked) -CleanLayout:([bool]$controls['ChkCleanLayout'].IsChecked) -DoApply
+            foreach ($m in $jsonMsgs) { [void]$lines.Add($m) }
+        }
+        elseif ($wantJsonUpdate) {
+            [void]$lines.Add('[Skipped] Vertical Tabs / Adblock-Only profile update skipped because Brave remained open.')
+        }
         [void]$lines.Add('')
-        [void]$lines.Add('DONE. Restart Brave completely and open brave://policy to verify Status: OK.')
+        [void]$lines.Add('DONE. Open Brave and visit brave://policy to verify Status: OK.')
         $controls['TxtLog'].Text = ($lines -join "`r`n")
         Rebuild-PolicyRows
         $controls['FooterDot'].Fill = ConvertTo-Brush '#4ADE80'
-        $controls['TxtFooterStatus'].Text = "Applied $($selected.Count) rules cleanly. Restart Brave to activate."
+        $controls['TxtFooterStatus'].Text = "Applied $($selected.Count) rules cleanly. Open Brave to verify."
     }
     catch {
         [System.Windows.MessageBox]::Show($_.Exception.Message, 'BraveClean', 'OK', 'Warning') | Out-Null
@@ -1079,15 +1179,19 @@ $controls['BtnRestoreSelected'].Add_Click({
 
 Rebuild-PolicyRows
 Refresh-BackupList
-$controls['TxtLog'].Text = 'Ready. Use Quick Setup to apply a preset, or browse All Rules to customize individual settings.'
+$controls['TxtLog'].Text = 'Ready. Use Quick Setup to apply a preset, or open All Rules to adjust individual policies.'
 
 if ($HeadlessSelfTest) {
-    # Exercise all views, preset switches, and search filtering in headless CI
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $controls['NavRules'].IsChecked = $true
     $controls['NavFilters'].IsChecked = $true
     $controls['NavBackups'].IsChecked = $true
     $controls['NavLog'].IsChecked = $true
     $controls['NavOverview'].IsChecked = $true
+
+    if (-not $controls['ChkCleanLayout'].IsChecked -or -not $controls['ChkFixAdblockOnly'].IsChecked) {
+        throw 'Expected vertical layout and Adblock-Only protection defaults to be checked.'
+    }
 
     $controls['RadioOrigin'].IsChecked = $true
     $originCount = @($script:allPolicyRows | Where-Object { $_.IsEnabled }).Count
@@ -1097,14 +1201,19 @@ if ($HeadlessSelfTest) {
 
     $controls['TxtSearch'].Text = 'WebRTC'
     Update-FilteredView
-    $searchMatchCount = $controls['ListPolicies'].ItemsSource.Count
+    $searchMatchCount = $controls['ListPolicies'].Items.Count
     $controls['TxtSearch'].Text = ''
     Update-FilteredView
 
-    if ($originCount -lt 15 -or $strictCount -lt 60 -or $searchMatchCount -lt 1) {
-        throw "Self-test assertion failed: origin=$originCount strict=$strictCount search=$searchMatchCount"
+    # Exercise Preview Changes handler
+    $controls['BtnPreview'].RaiseEvent((New-Object System.Windows.RoutedEventArgs([System.Windows.Controls.Button]::ClickEvent)))
+    $previewLen = $controls['TxtLog'].Text.Length
+    $sw.Stop()
+
+    if ($originCount -lt 15 -or $strictCount -lt 60 -or $searchMatchCount -lt 1 -or $previewLen -lt 100) {
+        throw "Self-test assertion failed: origin=$originCount strict=$strictCount search=$searchMatchCount previewLen=$previewLen"
     }
-    Write-Output "[OK WPF GUI] Native dark console constructed cleanly (Origin=$originCount, Strict=$strictCount, SearchWebRTC=$searchMatchCount)."
+    Write-Output "[OK WPF GUI] Native dark console verified in $($sw.ElapsedMilliseconds)ms (Origin=$originCount, Strict=$strictCount, SearchWebRTC=$searchMatchCount)."
     $window.Close()
     return
 }

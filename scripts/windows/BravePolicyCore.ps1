@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# Shared core functions for BraveClean Enterprise (CLI and WPF GUI).
+# Shared core functions for BraveClean (CLI and desktop GUI).
 
 function Test-IsAdmin {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -446,6 +446,7 @@ function Get-BraveProfileHealth {
 function Update-LocalBraveJsonFiles {
     param(
         [Parameter(Mandatory = $true)][string]$BackupDir,
+        [string]$UserDataDir = (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data'),
         [switch]$DisableAdblockOnly,
         [switch]$CleanLayout,
         [switch]$DoApply
@@ -454,13 +455,20 @@ function Update-LocalBraveJsonFiles {
     $messages = New-Object System.Collections.Generic.List[string]
     if (-not $DisableAdblockOnly -and -not $CleanLayout) { return $messages.ToArray() }
 
-    if ($DoApply -and (Test-BraveRunning)) {
+    if ($DoApply -and ($UserDataDir -eq (Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data')) -and (Test-BraveRunning)) {
         throw "Close all Brave windows/processes before modifying Local State or Preferences."
     }
 
-    $userData = Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data'
-    $localStatePath = Join-Path $userData 'Local State'
-    $prefsPath = Join-Path $userData 'Default\Preferences'
+    $localStatePath = Join-Path $UserDataDir 'Local State'
+    $profilePrefsPaths = New-Object System.Collections.Generic.List[string]
+    if (Test-Path -LiteralPath $UserDataDir) {
+        Get-ChildItem -LiteralPath $UserDataDir -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^(Default|Profile \d+)$' } |
+            ForEach-Object {
+                $pFile = Join-Path $_.FullName 'Preferences'
+                if (Test-Path -LiteralPath $pFile) { [void]$profilePrefsPaths.Add($pFile) }
+            }
+    }
 
     if ($DisableAdblockOnly -and (Test-Path -LiteralPath $localStatePath)) {
         if ($DoApply) {
@@ -477,26 +485,31 @@ function Update-LocalBraveJsonFiles {
         }
     }
 
-    if ($CleanLayout -and (Test-Path -LiteralPath $prefsPath)) {
+    if ($CleanLayout -and $profilePrefsPaths.Count -gt 0) {
         if ($DoApply) {
             if (-not (Test-Path -LiteralPath $BackupDir)) { New-Item -Path $BackupDir -ItemType Directory -Force | Out-Null }
             $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
-            Copy-Item -LiteralPath $prefsPath -Destination (Join-Path $BackupDir "Default-Preferences-$stamp.bak") -Force
-            $p = Get-Content -LiteralPath $prefsPath -Raw | ConvertFrom-Json
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'brave_ads', 'sponsored', 'enabled') -Value $false
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_brave_news') -Value $false
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_brave_vpn') -Value $false
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_rewards') -Value $false
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_together') -Value $false
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'tabs', 'vertical_tabs_enabled') -Value $true
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'tabs', 'vertical_tabs_collapsed') -Value $true
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'tabs', 'vertical_tabs_expand_on_hover') -Value $true
-            Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'sidebar', 'sidebar_show_option') -Value 3
-            Write-Utf8NoBom -Path $prefsPath -Content ($p | ConvertTo-Json -Depth 100 -Compress)
-            [void]$messages.Add("[Applied] Clean layout & NTP sponsored-ads preferences updated in Default\Preferences.")
+            foreach ($prefsPath in $profilePrefsPaths) {
+                $profName = Split-Path (Split-Path $prefsPath -Parent) -Leaf
+                Copy-Item -LiteralPath $prefsPath -Destination (Join-Path $BackupDir "$profName-Preferences-$stamp.bak") -Force
+                $p = Get-Content -LiteralPath $prefsPath -Raw | ConvertFrom-Json
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'brave_ads', 'sponsored', 'enabled') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_brave_news') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_brave_vpn') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_rewards') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_stats') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'new_tab_page', 'show_together') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'today', 'opted_in') -Value $false
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'tabs', 'vertical_tabs_enabled') -Value $true
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'tabs', 'vertical_tabs_collapsed') -Value $true
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'tabs', 'vertical_tabs_floating_enabled') -Value $true
+                Set-JsonNestedProperty -Root $p -PathSegments @('brave', 'sidebar', 'sidebar_show_option') -Value 3
+                Write-Utf8NoBom -Path $prefsPath -Content ($p | ConvertTo-Json -Depth 100 -Compress)
+                [void]$messages.Add("[Applied] Vertical tabs, clean New Tab & minimal sidebar updated in $profName\Preferences.")
+            }
         }
         else {
-            [void]$messages.Add("[Dry-Run] Would update clean NTP & vertical-tabs layout in Default\Preferences.")
+            [void]$messages.Add("[Dry-Run] Would enable vertical tabs, clean New Tab & minimal sidebar across $($profilePrefsPaths.Count) profile(s).")
         }
     }
 

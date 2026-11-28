@@ -80,6 +80,7 @@
     "Clean": [
       "@Origin",
       "UrlKeyedAnonymizedDataCollectionEnabled",
+      "AlternateErrorPagesEnabled",
       "AccessibilityImageLabelsEnabled",
       "PasswordLeakDetectionEnabled",
       "BrowserSignin",
@@ -114,6 +115,7 @@
     ],
     "Strict": [
       "@Clean",
+      "ShowFullUrlsInAddressBar",
       "DefaultJavaScriptOptimizerSetting",
       "DefaultBraveHttpsUpgradeSetting",
       "HttpsOnlyMode",
@@ -294,6 +296,15 @@
       "title": "Disable URL Data Collection",
       "platforms": ["Windows", "macOS", "Linux"],
       "description": "Locks Chromium URL-keyed anonymized browsing data collection off."
+    },
+    "AlternateErrorPagesEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Privacy & Anti-Tracking",
+      "risk": "Safe",
+      "title": "Disable Web Error Page Lookup Service",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Stops Brave from contacting a remote web service when mistyped URLs or DNS errors occur."
     },
     "AccessibilityImageLabelsEnabled": {
       "type": "Bool",
@@ -492,6 +503,15 @@
       "title": "Block Unencrypted HTTP Password Prompts",
       "platforms": ["Windows", "macOS", "Linux"],
       "description": "Stops browsers from sending plain-text HTTP Basic Auth usernames and passwords."
+    },
+    "ShowFullUrlsInAddressBar": {
+      "type": "Bool",
+      "value": true,
+      "category": "Security & Exploit Defense",
+      "risk": "Safe",
+      "title": "Always Show Full URLs in Address Bar",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Displays full schemes (https://) and subdomains so lookalike phishing URLs are obvious."
     },
     "RemoteDebuggingAllowed": {
       "type": "Bool",

@@ -23,7 +23,7 @@ jobs:
         run: |
           bash -n install.sh
           bash -n scripts/unix/apply-brave-origin.sh
-      - name: Verify Unix policy generation across all presets and --official-origin
+      - name: Verify Unix policy generation & profile sandbox updates
         run: |
           chmod +x scripts/unix/apply-brave-origin.sh
           ./scripts/unix/apply-brave-origin.sh --preset Origin
@@ -31,3 +31,10 @@ jobs:
           ./scripts/unix/apply-brave-origin.sh --preset Strict --doh AdGuard
           ./scripts/unix/apply-brave-origin.sh --preset Clean --doh ControlD --official-origin
           ./scripts/unix/apply-brave-origin.sh --preset Sovereign --doh Quad9
+          TMP_DIR="$(mktemp -d)"
+          mkdir -p "$TMP_DIR/Default" "$TMP_DIR/Profile 1"
+          echo '{"brave":{"shields":{"adblock_only_mode_enabled":true}}}' > "$TMP_DIR/Local State"
+          echo '{}' > "$TMP_DIR/Default/Preferences"
+          echo '{}' > "$TMP_DIR/Profile 1/Preferences"
+          ./scripts/unix/apply-brave-origin.sh --preset Clean --vertical-tabs --fix-adblock-only --user-data-dir "$TMP_DIR"
+          rm -rf "$TMP_DIR"
