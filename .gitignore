@@ -1,0 +1,10 @@
+# Local backups & OS clutter (never commit personal registry/profile backups)
+backups/
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# Personal user screenshots & local machine audit notes (kept local only)
+ss/
+docs/PERSONAL_AUDIT.md

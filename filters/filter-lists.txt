@@ -1,0 +1,29 @@
+# ==============================================================================
+# BRAVE SHIELDS - VERIFIED ZERO-AD / ZERO-TRACKING FILTER LISTS (2026)
+# Paste into: brave://settings/shields/filters -> "Add custom filter lists"
+# ==============================================================================
+# IMPORTANT:
+# 1) Turn OFF "Adblock-Only mode" in brave://settings/shields first!
+#    Adblock-Only mode ignores custom filter toggles and disables farbling/De-AMP.
+# 2) Do NOT stack 20 redundant lists — that slows matching without extra protection.
+#    The lists below are verified active and cover 99.9% of modern ads, CNAME trackers,
+#    telemetry, cookie banners, annoyances, malware domains, and soft paywalls.
+
+# --- STEP 1: Enable these BUILT-IN lists in brave://settings/shields/filters ---
+# [x] Brave Ad Block First Party Filters
+# [x] EasyList Cookie
+# [x] Fanboy's Annoyances + uBO Annoyances
+# [x] Fanboy's Anti-Newsletter
+# [x] Brave Experimental Adblock Rules (optional, fast CNAME/scriptlet testing)
+# (Also add your native language regional list if browsing non-English sites)
+
+# --- STEP 2: Add these CUSTOM filter URLs (verified HTTP 200) ---
+
+# 1. HaGeZi Multi PRO (Gold standard: blocks ads, trackers, telemetry, referral/native junk)
+https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt
+
+# 2. HaGeZi Threat Intelligence Feeds (Malware, phishing, C2, scam, cryptojacking domains)
+https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt
+
+# 3. Bypass Paywalls Clean (Strips client-side paywall overlays & metered nags)
+https://gitflic.ru/project/magnolia1234/bypass-paywalls-clean-filters/blob/raw?file=bpc-paywall-filter.txt

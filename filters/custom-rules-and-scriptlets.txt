@@ -1,0 +1,47 @@
+! ==============================================================================
+! BRAVE SHIELDS - CUSTOM RULES & SCRIPTLETS ("SOVEREIGN CLEAN WEB")
+! Paste rules into: brave://settings/shields/filters -> "Create custom filters"
+! ==============================================================================
+
+! --- 1. Kill "Sign in with Google" One-Tap floating prompts everywhere ---
+||accounts.google.com/gsi/*$xhr,script,subdocument
+
+! --- 2. Strip YouTube Shorts shelves & home feed clutter (optional, comment out if unwanted) ---
+! youtube.com##ytd-rich-section-renderer:has(#title-text:has-text(/Shorts/i))
+! youtube.com##ytd-reel-shelf-renderer
+! youtube.com##a[title="Shorts"]
+
+! --- 3. Kill annoying "Open in App" banners & sticky cookie/login overlays ---
+||app.link^$third-party
+||branch.io^$third-party
+||smartbanner.js^
+##[class*="cookie-banner" i]:not(body):not(html)
+##[id*="cookie-banner" i]:not(body):not(html)
+
+! --- 4. Strip Reddit "See this post in the app" & login nags ---
+www.reddit.com##shreddit-async-loader[bundlename="bottom_bar_xpromo"]
+www.reddit.com##xpromo-app-selector
+
+! --- 5. Block LinkedIn / Quora / Medium login walls when reading public pages ---
+medium.com##[data-testid="close-button"]
+www.quora.com##.q-box.qu-zIndex--popover
+
+! --- 6. Remove Google AI Overview clutter if visiting google.com directly ---
+! (Pro tip: even better, use a custom search URL with &udm=14 — see docs/ADVANCED_HARDENING.md!)
+google.*##div[data-attrid="SGE"]
+
+! ==============================================================================
+! BRAVE CUSTOM SCRIPTLETS (Requires Developer Mode ON in brave://settings/shields/filters)
+! Use: Add new scriptlet -> name it (e.g. `user-clean-copy`), paste JS, and bind below.
+! ==============================================================================
+! Example 1: Force-enable text selection, right-click, and copy on hostile sites
+! Scriptlet name: user-allow-copy
+! Scriptlet JS:
+!   ['contextmenu', 'copy', 'cut', 'selectstart'].forEach(ev => {
+!     window.addEventListener(ev, e => e.stopImmediatePropagation(), true);
+!   });
+!   const s = document.createElement('style');
+!   s.textContent = '*,*::before,*::after{-webkit-user-select:text!important;user-select:text!important;}';
+!   (document.head || document.documentElement).appendChild(s);
+! Filter rule to activate on specific locked sites (replace example.com):
+! example.com##+js(user-allow-copy)

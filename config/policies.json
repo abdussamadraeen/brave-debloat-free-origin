@@ -1,0 +1,578 @@
+{
+  "schemaVersion": 1,
+  "verifiedAgainst": {
+    "braveVersion": "1.100.59",
+    "chromiumMilestone": 158,
+    "auditDate": "2026-11-28"
+  },
+  "windowsRegistryPath": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+  "windowsUserRegistryPath": "HKCU:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+  "linuxPolicyDir": "/etc/brave/policies/managed",
+  "macosBundleIds": [
+    "com.brave.Browser",
+    "com.brave.Browser.beta",
+    "com.brave.Browser.nightly"
+  ],
+  "dohProviders": {
+    "AdGuard": {
+      "mode": "secure",
+      "template": "https://dns.adguard-dns.com/dns-query",
+      "description": "AdGuard DNS (blocks ads, trackers, and phishing domains over DoH)"
+    },
+    "ControlD": {
+      "mode": "secure",
+      "template": "https://freedns.controld.com/p2",
+      "description": "Control D Free Ads & Tracking DNS (blocks ads, trackers, and malware over DoH)"
+    },
+    "Quad9": {
+      "mode": "secure",
+      "template": "https://dns.quad9.net/dns-query",
+      "description": "Quad9 Malware-Blocking Privacy DNS (no ad blocking; security + zero logging)"
+    },
+    "Automatic": {
+      "mode": "automatic",
+      "template": "",
+      "description": "Upgrade system DNS to DoH when supported by your OS/ISP resolver"
+    }
+  },
+  "presets": {
+    "OriginCore": [
+      "BraveRewardsDisabled",
+      "BraveWalletDisabled",
+      "BraveVPNDisabled",
+      "BraveAIChatEnabled",
+      "BraveLocalAIEnabled",
+      "BraveNewsDisabled",
+      "BraveTalkDisabled",
+      "BravePlaylistEnabled",
+      "BraveWebDiscoveryEnabled",
+      "BraveSpeedreaderEnabled",
+      "BraveWaybackMachineEnabled",
+      "TorDisabled",
+      "EmailAliasesEnabled",
+      "BraveP3AEnabled",
+      "BraveStatsPingEnabled",
+      "MetricsReportingEnabled"
+    ],
+    "Sovereign": [
+      "@OriginCore",
+      "UrlKeyedAnonymizedDataCollectionEnabled",
+      "AccessibilityImageLabelsEnabled",
+      "PasswordLeakDetectionEnabled",
+      "BrowserSignin",
+      "SearchSuggestEnabled",
+      "SpellCheckServiceEnabled",
+      "BraveGlobalPrivacyControlEnabled",
+      "BraveDeAmpEnabled",
+      "BraveDebouncingEnabled",
+      "BraveTrackingQueryParametersFilteringEnabled",
+      "BraveReduceLanguageEnabled",
+      "DefaultBraveAdblockSetting",
+      "DefaultBraveFingerprintingV2Setting",
+      "DefaultBraveReferrersSetting",
+      "BlockThirdPartyCookies",
+      "WebRtcIPHandling",
+      "QuicAllowed",
+      "NetworkPredictionOptions",
+      "PaymentMethodQueryEnabled",
+      "BasicAuthOverHttpEnabled",
+      "RemoteDebuggingAllowed",
+      "BlockExternalExtensions",
+      "ExtensionInstallTypeBlocklist",
+      "LocalNetworkAccessBlockedForUrls",
+      "ExternalProtocolDialogShowAlwaysOpenCheckbox",
+      "XSLTEnabled",
+      "SitePerProcess",
+      "OriginKeyedProcessesEnabled",
+      "BackgroundModeEnabled",
+      "HighEfficiencyModeEnabled",
+      "EnableMediaRouter",
+      "DefaultBrowserSettingEnabled"
+    ],
+    "Citadel": [
+      "@Sovereign",
+      "DefaultJavaScriptOptimizerSetting",
+      "DefaultBraveHttpsUpgradeSetting",
+      "HttpsOnlyMode",
+      "DefaultBraveRemember1PStorageSetting",
+      "DefaultNotificationsSetting",
+      "DefaultGeolocationSetting",
+      "DefaultSensorsSetting",
+      "DefaultLocalFontsSetting",
+      "DefaultWindowManagementSetting",
+      "DefaultWebUsbGuardSetting",
+      "DefaultSerialGuardSetting",
+      "DefaultWebHidGuardSetting",
+      "DefaultClipboardSetting",
+      "DynamicCodeSettings",
+      "PasswordManagerEnabled",
+      "AutofillAddressEnabled",
+      "AutofillCreditCardEnabled"
+    ]
+  },
+  "optionalKeepFlags": {
+    "KeepSpeedreader": ["BraveSpeedreaderEnabled"],
+    "KeepWayback": ["BraveWaybackMachineEnabled"],
+    "KeepTor": ["TorDisabled"],
+    "AllowQuic": ["QuicAllowed"],
+    "AllowRemoteDebugging": ["RemoteDebuggingAllowed"],
+    "AllowLocalNetworkAccess": ["LocalNetworkAccessBlockedForUrls"]
+  },
+  "policies": {
+    "BraveRewardsDisabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Brave Rewards, BAT prompts, notification ads, and NTP sponsored wallpaper service."
+    },
+    "BraveWalletDisabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Removes Brave Wallet, Web3 window providers, and decentralized DNS resolution."
+    },
+    "BraveVPNDisabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS"],
+      "description": "Removes Brave VPN toolbar prompts and settings (Windows/macOS; compiled out on Linux)."
+    },
+    "BraveAIChatEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Leo AI chat across sidebar, omnibox autocomplete, context menu, and NTP."
+    },
+    "BraveLocalAIEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks on-device model downloads (EmbeddingGemma/speech) and semantic history indexing."
+    },
+    "BraveNewsDisabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables the Brave News feed and prevents news content fetches."
+    },
+    "BraveTalkDisabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Removes Brave Talk entry points from NTP, sidebar, and menus."
+    },
+    "BravePlaylistEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Brave Playlist media caching feature."
+    },
+    "BraveWebDiscoveryEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks Web Discovery Project page contribution off and hides its opt-in prompts."
+    },
+    "BraveSpeedreaderEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Speedreader mode (omit via -KeepSpeedreader if you actively use reader mode)."
+    },
+    "BraveWaybackMachineEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables archive.org 404/error prompts (omit via -KeepWayback if you use it)."
+    },
+    "TorDisabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Removes Private Window with Tor and deletes the bundled Tor daemon."
+    },
+    "EmailAliasesEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Origin Core",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Email Aliases and hides the Brave Account sign-in banner in Settings."
+    },
+    "BraveP3AEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Telemetry",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Brave Privacy-Preserving Product Analytics uploads."
+    },
+    "BraveStatsPingEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Telemetry",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Stops daily active-user stats pings, SERP counts, and referral checks."
+    },
+    "MetricsReportingEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Telemetry",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables crash diagnostic uploads to cr.brave.com."
+    },
+    "UrlKeyedAnonymizedDataCollectionEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Telemetry",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks URL-keyed anonymized data collection off."
+    },
+    "AccessibilityImageLabelsEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Telemetry",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Prevents sending unlabeled images to Google endpoints when screen readers run."
+    },
+    "PasswordLeakDetectionEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Privacy",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks off online credential breach lookup requests."
+    },
+    "BrowserSignin": {
+      "type": "Int",
+      "value": 0,
+      "category": "Privacy",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks Google login for extensions off."
+    },
+    "SearchSuggestEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Privacy",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Prevents sending every address-bar keystroke to the search provider."
+    },
+    "SpellCheckServiceEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Privacy",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks off cloud spellcheck while keeping local offline spellcheck working."
+    },
+    "BraveGlobalPrivacyControlEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enforces Global Privacy Control header (beats Adblock-Only mode override)."
+    },
+    "BraveDeAmpEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Forces automatic bypass of Google AMP pages to publisher URLs."
+    },
+    "BraveDebouncingEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Forces bounce-tracker redirect skipping."
+    },
+    "BraveTrackingQueryParametersFilteringEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Forces stripping of tracking parameters (fbclid, gclid, utm_*, etc.)."
+    },
+    "BraveReduceLanguageEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Reduces Accept-Language header and local font entropy."
+    },
+    "DefaultBraveAdblockSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enforces Brave Shields network ad and tracker blocking."
+    },
+    "DefaultBraveFingerprintingV2Setting": {
+      "type": "Int",
+      "value": 3,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enforces Brave Shields standard fingerprinting protection (farbling) and overrides Adblock-Only mode."
+    },
+    "DefaultBraveReferrersSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Caps cross-origin Referer headers to strict-origin."
+    },
+    "DefaultBraveHttpsUpgradeSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enforces strict HTTPS upgrades on Brave's HttpsByDefault path."
+    },
+    "HttpsOnlyMode": {
+      "type": "String",
+      "value": "force_enabled",
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enforces strict HTTPS-First mode on Chromium's migrated HTTPS path (Brave 1.97+/1.100+)."
+    },
+    "DefaultBraveRemember1PStorageSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Forgets first-party cookies and site storage when the site's last tab closes."
+    },
+    "BlockThirdPartyCookies": {
+      "type": "Bool",
+      "value": true,
+      "category": "Shields & Anti-Tracking",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks third-party cookie blocking on (even against Adblock-Only mode)."
+    },
+    "WebRtcIPHandling": {
+      "type": "String",
+      "value": "disable_non_proxied_udp",
+      "category": "Network Hardening",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Stops WebRTC STUN/UDP from leaking your real/local IP behind a VPN or proxy."
+    },
+    "QuicAllowed": {
+      "type": "Bool",
+      "value": false,
+      "category": "Network Hardening",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables HTTP/3 QUIC so traffic uses inspectable TCP HTTP/2 (avoids UDP DNS/firewall bypasses)."
+    },
+    "NetworkPredictionOptions": {
+      "type": "Int",
+      "value": 2,
+      "category": "Network Hardening",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks off speculative prefetching, NoStatePrefetch, and search preconnects."
+    },
+    "PaymentMethodQueryEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Privacy",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Stops websites from probing saved payment methods via PaymentRequest."
+    },
+    "BasicAuthOverHttpEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks cleartext HTTP Basic Authentication credentials."
+    },
+    "RemoteDebuggingAllowed": {
+      "type": "Bool",
+      "value": false,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Closes the Chrome DevTools Protocol (--remote-debugging-port/pipe) cookie-theft vector."
+    },
+    "BlockExternalExtensions": {
+      "type": "Bool",
+      "value": true,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks bundleware/malware extensions sideloaded via registry or external drop-ins."
+    },
+    "ExtensionInstallTypeBlocklist": {
+      "type": "List",
+      "value": ["command_line"],
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks shortcut-injected --load-extension malware in Brave."
+    },
+    "LocalNetworkAccessBlockedForUrls": {
+      "type": "List",
+      "value": ["*"],
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks public websites from scanning or probing localhost/LAN ports (direct LAN URLs still work)."
+    },
+    "ExternalProtocolDialogShowAlwaysOpenCheckbox": {
+      "type": "Bool",
+      "value": false,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Removes 'Always allow' checkbox when sites try to launch external desktop apps."
+    },
+    "XSLTEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Permanently disables legacy libxslt engine (even for deprecation trials)."
+    },
+    "SitePerProcess": {
+      "type": "Bool",
+      "value": true,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enforces dedicated renderer process isolation per site."
+    },
+    "OriginKeyedProcessesEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Exploit & Hijack Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Upgrades process isolation from per-site to per-origin (stronger Spectre/cross-subdomain defense)."
+    },
+    "DefaultJavaScriptOptimizerSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Exploit Defense",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables V8 TurboFan/Maglev JIT optimizers to kill JIT CVEs while keeping WebAssembly (Liftoff) intact."
+    },
+    "DynamicCodeSettings": {
+      "type": "Int",
+      "value": 1,
+      "category": "Citadel Exploit Defense",
+      "platforms": ["Windows"],
+      "description": "Enables Windows Arbitrary Code Guard (ACG) on the Brave browser process."
+    },
+    "DefaultNotificationsSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks all website notification spam prompts."
+    },
+    "DefaultGeolocationSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks physical geolocation requests globally."
+    },
+    "DefaultSensorsSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Locks motion/orientation sensor APIs to Block."
+    },
+    "DefaultLocalFontsSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks websites from enumerating installed system fonts via queryLocalFonts()."
+    },
+    "DefaultWindowManagementSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks sites from reading multi-monitor layouts via getScreenDetails()."
+    },
+    "DefaultWebUsbGuardSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks websites from requesting USB hardware access."
+    },
+    "DefaultSerialGuardSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks websites from opening serial ports."
+    },
+    "DefaultWebHidGuardSetting": {
+      "type": "Int",
+      "value": 2,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Blocks websites from accessing HID devices."
+    },
+    "DefaultClipboardSetting": {
+      "type": "Int",
+      "value": 3,
+      "category": "Citadel Permissions",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Always prompt on silent clipboard reads (Ctrl+V paste still works)."
+    },
+    "PasswordManagerEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Citadel Vault Hygiene",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Stops Brave from saving/generating passwords (for external password manager users)."
+    },
+    "AutofillAddressEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Citadel Vault Hygiene",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables address autofill (still active in Brave despite Chromium deprecation)."
+    },
+    "AutofillCreditCardEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Citadel Vault Hygiene",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables credit card autofill (still active in Brave despite Chromium deprecation)."
+    },
+    "BackgroundModeEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Performance & Cleanup",
+      "platforms": ["Windows", "Linux"],
+      "description": "Prevents Brave background processes from staying resident after closing all windows."
+    },
+    "HighEfficiencyModeEnabled": {
+      "type": "Bool",
+      "value": true,
+      "category": "Performance & Cleanup",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Enables Memory Saver to discard idle tabs and reclaim RAM."
+    },
+    "EnableMediaRouter": {
+      "type": "Bool",
+      "value": false,
+      "category": "Performance & Cleanup",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Disables Chromecast/Media Router LAN discovery chatter."
+    },
+    "DefaultBrowserSettingEnabled": {
+      "type": "Bool",
+      "value": false,
+      "category": "Performance & Cleanup",
+      "platforms": ["Windows", "macOS", "Linux"],
+      "description": "Suppresses 'Make Brave default browser' nag prompts."
+    }
+  }
+}
